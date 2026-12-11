@@ -1,0 +1,8 @@
+{
+  "name": "kids-maze-maker",
+  "version": "1.0.0",
+  "description": "A4 용지에 인쇄해서 푸는 어린이용 미로 생성기",
+  "private": true,
+  "scripts": { "test": "node --test" },
+  "license": "MIT"
+}

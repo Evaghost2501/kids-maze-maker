@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>꼬불꼬불 미로 만들기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="panel">
+  <h1>꼬불꼬불<br>미로 만들기</h1>
+  <p class="sub">A4 용지에 뽑아서 연필로 푸는 어린이 미로</p>
+
+  <label class="field">난이도
+    <select id="level"></select>
+  </label>
+
+  <div class="field">모양
+    <div id="shapes" class="chips"></div>
+  </div>
+
+  <label class="field">이야기
+    <select id="story"></select>
+  </label>
+
+  <label class="field">장 수
+    <input id="count" type="number" min="1" max="20" value="4">
+  </label>
+
+  <label class="check"><input id="answers" type="checkbox" checked> 정답지도 함께 만들기</label>
+
+  <div class="buttons">
+    <button id="regen" type="button">🎲 새로 만들기</button>
+    <button id="print" type="button" class="primary">🖨️ 인쇄하기</button>
+  </div>
+
+  <p id="status" class="status" role="status"></p>
+  <p class="hint">인쇄 창에서 용지 <b>A4</b>, 배율 <b>100%</b>, 여백 <b>없음</b>으로 맞추면 가장 예쁘게 나와요.</p>
+</aside>
+
+<main id="pages" class="pages"></main>
+
+<script src="maze.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+* { box-sizing: border-box; }
+
+:root {
+  --ink: #1d2433;
+  --paper: #fffdf7;
+  --bg: #e9eef5;
+  --accent: #ff7a3d;
+  --accent-ink: #7a2e06;
+  --line: #cfd6e2;
+  font-family: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: flex-start;
+  min-height: 100vh;
+}
+
+/* ---------- 설정 패널 ---------- */
+.panel {
+  position: sticky;
+  top: 0;
+  flex: 0 0 300px;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 24px 20px;
+  background: var(--paper);
+  border-right: 2px solid var(--ink);
+}
+.panel h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.panel .sub { margin: 8px 0 20px; font-size: 13px; color: #5b6475; }
+
+.field { display: block; margin-bottom: 16px; font-size: 14px; font-weight: 700; }
+.field select, .field input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 10px;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+.chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+.chips button {
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: 20px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.chips button:hover { border-color: var(--ink); }
+.chips button[aria-pressed="true"] { border-color: var(--ink); background: #ffe3a8; box-shadow: 2px 2px 0 var(--ink); }
+
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-bottom: 18px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.buttons { display: grid; gap: 8px; }
+.buttons button {
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+.buttons button.primary { background: var(--accent); }
+.buttons button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #2a6df4; outline-offset: 2px; }
+
+.status { margin: 16px 0 6px; font-size: 13px; font-weight: 700; color: #17713a; }
+.status.bad { color: #c0261d; }
+.hint { margin: 0; font-size: 12px; line-height: 1.5; color: #5b6475; }
+
+/* ---------- 미리보기 ---------- */
+.pages {
+  flex: 1;
+  min-width: 0;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+.page {
+  width: 210mm;
+  height: 297mm;
+  flex: none;
+  padding: 12mm;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 4px 18px rgba(29, 36, 51, 0.18);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  zoom: var(--zoom, 1);
+}
+.page header { height: 30mm; flex: none; }
+.page h2 { margin: 0; font-size: 7.4mm; line-height: 1.25; text-align: center; }
+.page .names { display: flex; justify-content: flex-end; gap: 8mm; margin-top: 4mm; font-size: 4.2mm; }
+.page .names span { display: inline-block; width: 38mm; border-bottom: 0.4mm solid #000; }
+.page .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.page footer {
+  flex: none;
+  height: 9mm;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: 3.6mm;
+  color: #444;
+}
+.page footer .legend { font-size: 4.4mm; color: #000; }
+
+.page.answers h2 { font-size: 6.4mm; }
+.page.answers header { height: 14mm; }
+.answer-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6mm; min-height: 0; }
+.answer-grid figure { margin: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2mm; }
+.answer-grid figcaption { font-size: 3.8mm; flex: none; }
+.answer-grid svg { flex: 1; min-height: 0; width: 100%; height: auto; }
+
+@media (max-width: 760px) {
+  body { flex-direction: column; }
+  .panel { position: static; height: auto; flex: none; width: 100%; border-right: 0; border-bottom: 2px solid var(--ink); }
+  .pages { padding: 12px; width: 100%; }
+}
+
+/* ---------- 인쇄 ---------- */
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  body { display: block; background: #fff; }
+  .panel { display: none; }
+  .pages { display: block; padding: 0; }
+  .page { zoom: 1; box-shadow: none; break-after: page; page-break-after: always; }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
