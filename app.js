@@ -3,21 +3,46 @@
   const { SHAPES, LEVELS, generate, walls, verify, mulberry32 } = MazeCore;
 
   const STORIES = [
-    { id: 'rabbit', from: '🐰', to: '🥕', text: '토끼가 당근을 찾을 수 있게 도와주세요!' },
-    { id: 'mouse', from: '🐭', to: '🧀', text: '생쥐가 치즈를 찾을 수 있게 도와주세요!' },
-    { id: 'bee', from: '🐝', to: '🌻', text: '꿀벌이 꽃을 찾아갈 수 있게 도와주세요!' },
-    { id: 'rocket', from: '🚀', to: '🌙', text: '로켓이 달나라에 도착하게 도와주세요!' },
-    { id: 'dog', from: '🐶', to: '🦴', text: '강아지가 뼈다귀를 찾을 수 있게 도와주세요!' },
-    { id: 'monkey', from: '🐵', to: '🍌', text: '원숭이가 바나나를 찾을 수 있게 도와주세요!' },
-    { id: 'ship', from: '⛵', to: '🏝️', text: '배가 보물섬에 도착하게 도와주세요!' },
-    { id: 'penguin', from: '🐧', to: '🐟', text: '펭귄이 물고기를 찾을 수 있게 도와주세요!' },
-    { id: 'dino', from: '🦖', to: '🥚', text: '공룡이 알을 찾을 수 있게 도와주세요!' },
-    { id: 'car', from: '🚗', to: '🏠', text: '자동차가 집에 돌아가게 도와주세요!' },
-    { id: 'princess', from: '👸', to: '🏰', text: '공주님이 성에 돌아가게 도와주세요!' },
-    { id: 'squirrel', from: '🐿️', to: '🌰', text: '다람쥐가 도토리를 찾을 수 있게 도와주세요!' },
+    { id: 'rabbit', from: '🐰', to: '🥕', goal: '토끼가 당근을 찾을 수 있게' },
+    { id: 'mouse', from: '🐭', to: '🧀', goal: '생쥐가 치즈를 찾을 수 있게' },
+    { id: 'bee', from: '🐝', to: '🌻', goal: '꿀벌이 꽃을 찾아갈 수 있게' },
+    { id: 'rocket', from: '🚀', to: '🌙', goal: '로켓이 달나라에 도착하게' },
+    { id: 'dog', from: '🐶', to: '🦴', goal: '강아지가 뼈다귀를 찾을 수 있게' },
+    { id: 'monkey', from: '🐵', to: '🍌', goal: '원숭이가 바나나를 찾을 수 있게' },
+    { id: 'ship', from: '⛵', to: '🏝️', goal: '배가 보물섬에 도착하게' },
+    { id: 'penguin', from: '🐧', to: '🐟', goal: '펭귄이 물고기를 찾을 수 있게' },
+    { id: 'dino', from: '🦖', to: '🥚', goal: '공룡이 알을 찾을 수 있게' },
+    { id: 'car', from: '🚗', to: '🏠', goal: '자동차가 집에 돌아가게' },
+    { id: 'princess', from: '👸', to: '🏰', goal: '공주님이 성에 돌아가게' },
+    { id: 'squirrel', from: '🐿️', to: '🌰', goal: '다람쥐가 도토리를 찾을 수 있게' },
   ];
 
   const $ = (id) => document.getElementById(id);
+  const esc = (t) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+  // ---------- 아이 이름 ----------
+  // "서하울" → 부를 때는 "하울아", 가리킬 때는 "하울이" (받침 유무에 따라 조사 선택)
+  function kidName(raw) {
+    const full = raw.trim().replace(/\s+/g, ' ').slice(0, 12);
+    if (!full) return null;
+    const hangul = /^[가-힣]+$/.test(full);
+    const given = hangul && full.length >= 3 ? full.slice(1) : full;
+    if (!hangul) return { full, given, call: given + ',', nick: given, letters: [] };
+    const batchim = (given.charCodeAt(given.length - 1) - 0xac00) % 28 !== 0;
+    return {
+      full, given,
+      call: given + (batchim ? '아,' : '야,'),
+      nick: given + (batchim ? '이' : ''),
+      letters: Array.from(given),
+    };
+  }
+  const titleOf = (story, kid) => (kid ? `${kid.call} ${story.goal} 도와줘!` : `${story.goal} 도와주세요!`);
+  // 정답 길 위에 이름 글자를 순서대로 놓을 칸 (출발·도착과 겹치지 않게 고르게 배치)
+  function letterCells(m, kid) {
+    const n = kid ? kid.letters.length : 0;
+    if (!n || m.solution.length < (n + 1) * 3) return [];
+    return kid.letters.map((ch, k) => ({ ch, cell: m.solution[Math.round(((k + 1) * (m.solution.length - 1)) / (n + 1))] }));
+  }
   const state = { shape: 'random', seed: (Math.random() * 1e9) | 0 };
 
   // ---------- 컨트롤 ----------
@@ -44,7 +69,7 @@
   // ---------- SVG 그리기 ----------
   const f = (n) => +n.toFixed(2);
 
-  function mazeSVG(m, story, opts) {
+  function mazeSVG(m, story, opts, kid) {
     const c = m.cell;
     const sw = Math.max(0.7, Math.min(1.3, c * 0.085));
     const pad = sw;
@@ -61,9 +86,13 @@
       const pts = m.solution.map((i) => center(i).join(' ')).join('L');
       sol = `<path d="M${pts}" fill="none" stroke="#e8352b" stroke-width="${f(c * 0.22)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
+    const letters = letterCells(m, kid).map(({ ch, cell }) => {
+      const [x, y] = center(cell);
+      return `<text x="${x}" y="${y}" font-size="${f(c * 0.5)}" font-weight="700" fill="#2a6df4" text-anchor="middle" dominant-baseline="central">${esc(ch)}</text>`;
+    }).join('');
     const size = opts && opts.fixed ? `width="${f(w + pad * 2)}mm" height="${f(h + pad * 2)}mm"` : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="${f(-pad)} ${f(-pad)} ${f(w + pad * 2)} ${f(h + pad * 2)}" role="img" aria-label="미로">` +
-      sol + mark(m.start, story.from, '#d9f2d0') + mark(m.end, story.to, '#ffe9a6') +
+      sol + letters + mark(m.start, story.from, '#d9f2d0') + mark(m.end, story.to, '#ffe9a6') +
       `<path d="${d}" fill="none" stroke="#111" stroke-width="${f(sw)}" stroke-linecap="round"/></svg>`;
   }
 
@@ -99,16 +128,19 @@
 
   function render() {
     const items = build();
+    const kid = kidName($('kid').value);
+    try { localStorage.setItem('maze-kid', $('kid').value); } catch (e) { /* 저장 불가 환경은 무시 */ }
     const html = items.map((it, i) => `
       <section class="page">
         <header>
-          <h2>${it.story.text}</h2>
-          <div class="names"><div>이름 <span>&nbsp;</span></div><div>날짜 <span>&nbsp;</span></div></div>
+          <h2>${esc(titleOf(it.story, kid))}</h2>
+          <div class="names"><div>이름 <span>${kid ? esc(kid.full) : '&nbsp;'}</span></div><div>날짜 <span>&nbsp;</span></div></div>
         </header>
-        <div class="stage">${mazeSVG(it.maze, it.story, { fixed: true })}</div>
+        <div class="stage">${mazeSVG(it.maze, it.story, { fixed: true }, kid)}</div>
         <footer>
-          <div class="legend">출발 ${it.story.from} &nbsp;➜&nbsp; 도착 ${it.story.to}</div>
-          <div>${i + 1}번 · ${it.shape.name} · ${it.level.name.split(' ')[0]} · No.${it.maze.seed}</div>
+          <div class="legend">출발 ${it.story.from} &nbsp;➜&nbsp; 도착 ${it.story.to}${
+            letterCells(it.maze, kid).length ? ` <small>· 가는 길에 ${kid.letters.map((ch) => `<b>${esc(ch)}</b>`).join(' → ')} 글자를 차례로 만나요</small>` : ''}</div>
+          <div>${kid ? esc(kid.nick) + '의 미로 ' : ''}${i + 1}번 · ${it.shape.name} · ${it.level.name.split(' ')[0]} · No.${it.maze.seed}</div>
         </footer>
       </section>`);
 
@@ -116,9 +148,9 @@
       for (let p = 0; p < items.length; p += 4) {
         html.push(`
           <section class="page answers">
-            <header><h2>정답</h2></header>
+            <header><h2>${kid ? esc(kid.nick) + '의 미로 ' : ''}정답</h2></header>
             <div class="answer-grid">
-              ${items.slice(p, p + 4).map((it, k) => `<figure><figcaption>${p + k + 1}번 · ${it.check.steps}칸</figcaption>${mazeSVG(it.maze, it.story, { solution: true })}</figure>`).join('')}
+              ${items.slice(p, p + 4).map((it, k) => `<figure><figcaption>${p + k + 1}번 · ${it.check.steps}칸</figcaption>${mazeSVG(it.maze, it.story, { solution: true }, kid)}</figure>`).join('')}
             </div>
           </section>`);
       }
@@ -143,6 +175,8 @@
   $('regen').addEventListener('click', () => { state.seed = (Math.random() * 1e9) | 0; render(); });
   $('print').addEventListener('click', () => window.print());
   ['level', 'story', 'count', 'answers'].forEach((id) => $(id).addEventListener('change', render));
+  try { $('kid').value = localStorage.getItem('maze-kid') || ''; } catch (e) { /* 무시 */ }
+  $('kid').addEventListener('input', render);
   window.addEventListener('resize', fit);
 
   render();
