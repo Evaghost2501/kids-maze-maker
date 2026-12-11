@@ -161,12 +161,33 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 
 [hidden] { display: none !important; }
 
-/* 우리 가족 그림 고르기 */
+/* 우리 가족: 구성원 목록과 얼굴 고르기 */
 .check.inline { margin: 6px 0 8px; font-weight: 400; }
-.faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.face { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border: 2px dashed #b9c0cf; border-radius: 12px; background: #fff; cursor: pointer; font-size: 12px; }
-.face:hover, .face:focus-within { border-color: var(--ink); }
-.face img, .face span { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; font-size: 34px; }
-.face input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.members { display: flex; flex-direction: column; gap: 6px; }
+.member { display: flex; align-items: center; gap: 8px; }
+.member .pic { all: unset; width: 44px; height: 44px; flex: none; border-radius: 50%; overflow: hidden; border: 2px solid var(--ink); background: #fff; cursor: pointer; }
+.member .pic:hover { box-shadow: 2px 2px 0 var(--ink); }
+.member .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.member input { flex: 1; min-width: 0; margin: 0; }
+.member .del { all: unset; width: 28px; height: 28px; flex: none; text-align: center; border-radius: 50%; color: #7a8294; cursor: pointer; }
+.member .del:hover { background: #ffe1dc; color: #c0392b; }
+button.add { all: unset; display: block; margin: 8px 0 2px; padding: 7px 12px; border: 2px dashed #b9c0cf; border-radius: 10px; font-size: 13px; cursor: pointer; text-align: center; }
+button.add:hover { border-color: var(--ink); }
+.member .pic:focus-visible, .member .del:focus-visible, button.add:focus-visible, button.link:focus-visible { outline: 3px solid #2a6df4; outline-offset: 2px; }
 button.link { all: unset; color: #2a6df4; text-decoration: underline; cursor: pointer; }
+.picker { width: min(640px, 92vw); max-height: 86vh; padding: 0; border: 3px solid var(--ink); border-radius: 16px; }
+.picker::backdrop { background: rgba(20, 24, 40, 0.45); }
+.picker header { position: sticky; top: 0; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #fffdf6; border-bottom: 2px solid var(--ink); font-size: 16px; }
+.picker header b { margin-right: auto; }
+.picker .upload { padding: 7px 12px; border: 2px solid var(--ink); border-radius: 10px; background: #ffe3a8; font-size: 14px; font-weight: 700; cursor: pointer; }
+.picker .upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.picker .upload:focus-within { outline: 3px solid #2a6df4; outline-offset: 2px; }
+.picker header button { all: unset; width: 32px; height: 32px; text-align: center; border-radius: 50%; cursor: pointer; font-size: 16px; }
+.picker header button:hover { background: #eee; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; padding: 14px; }
+.pick-grid h3 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 13px; color: #5b6475; }
+.pick-grid button { all: unset; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 2px solid #c9cfdb; cursor: pointer; background: #fff; }
+.pick-grid button:hover, .pick-grid button:focus-visible { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.pick-grid img { width: 100%; height: 100%; display: block; }
 .page footer .legend img.mini { width: 6.5mm; height: 6.5mm; border-radius: 50%; vertical-align: middle; border: 0.25mm solid #999; }
+@media print { .picker { display: none; } }

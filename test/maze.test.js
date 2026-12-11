@@ -165,25 +165,43 @@ test('이야기: 모든 원소·알파벳·공룡·모티브에 빈 곳 없는 �
   assert.strictEqual(S.josa('프테라노돈 (익룡)', '은', '는'), '프테라노돈은');
 });
 
-test('우리 가족 이야기: 모든 모티브에 있고, 가족이 꼭 등장하며, 빈칸이 남지 않는다', () => {
-  const { familyStories, fillFamily, FAMILY_FACE } = require('../stories.js');
+test('우리 가족 이야기: 모든 모티브에 있고, 가족이 꼭 등장하며, 이름이 바뀌어도 조사가 맞는다', () => {
+  const { familyStories, fillFamily } = require('../stories.js');
   const cases = [['basic', {}], ['space', {}], ['robot', {}], ...SHAPES.filter((k) => k.mol).map((k) => ['science', { molecule: k.mol }]),
     ...FRAMES.filter((f) => f.group === 'dino').map((f) => ['dino', { name: f.name, diet: f.diet }]),
     ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((letter) => ['alpha', { letter }])];
   for (const [theme, info] of cases) {
-    const list = familyStories(theme, info);
+    const list = familyStories(theme, info, true);
     assert.ok(list.length >= 2, `${theme}: 이야기가 모자람`);
+    // 아이 혼자뿐이어도 고를 이야기가 있어야 하고, 그 이야기에는 다른 가족이 나오지 않는다
+    const solo = familyStories(theme, info, false);
+    assert.ok(solo.length >= 1, `${theme}: 아이 혼자 나오는 이야기가 없음`);
+    for (const s of solo) assert.ok(s.from.who !== 'other' && s.to.who !== 'other' && !/\{P/.test(s.title + s.tale), `${theme}: 혼자 이야기에 다른 가족이 나옴`);
     for (const raw of list) {
-      for (const nick of ['하울이', null]) {
-        const s = fillFamily(raw, nick);
+      for (const [nick, partner] of [['하울이', '엄마'], [null, '할머니'], ['지우', '삼촌'], ['하울이', '동생']]) {
+        const s = fillFamily(raw, nick, partner);
         assert.ok(s.family && s.title && s.tale.length > 30, `${theme}: 내용 없음`);
         assert.ok(!/\{|\}|undefined|null/.test(s.title + s.tale), `${theme}: 빈칸이 남음 → ${s.title} ${s.tale}`);
-        assert.ok(s.tale.includes(nick || '우리 아이') || s.from.who || s.to.who);
+        // 받침 있는 이름 뒤에 '가/는/를', 받침 없는 이름 뒤에 '이/은/을' 이 오면 안 된다
+        const bad = /[이은을]( |$)/.test('') || new RegExp(partner + (/[가-힣]$/.test(partner) && (partner.charCodeAt(partner.length - 1) - 0xac00) % 28 ? '(가|는|를|랑) ' : '(이|은|을|이랑) ')).test(s.title + ' ' + s.tale);
+        assert.ok(!bad, `${theme}: 조사가 맞지 않음 → ${s.title} ${s.tale}`);
       }
       const who = [raw.from, raw.to].filter((x) => x.who);
-      assert.ok(who.length >= 1 && who.every((x) => FAMILY_FACE[x.who]), `${theme}: 가족이 등장하지 않음`);
+      assert.ok(who.length >= 1 && who.every((x) => x.who === 'kid' || x.who === 'other'), `${theme}: 가족이 등장하지 않음`);
       assert.ok(raw.from.who !== raw.to.who || !raw.from.who, `${theme}: 출발과 도착이 같은 사람`);
+      if (who.some((x) => x.who === 'other')) assert.ok(/\{P/.test(raw.title + raw.tale), `${theme}: 그림은 있는데 글에 이름이 없음`);
     }
+  }
+});
+
+test('준비된 캐릭터: 수십 가지가 서로 다르게 그려진다', () => {
+  const { FACES, faceURL } = require('../faces.js');
+  assert.ok(FACES.length >= 40);
+  assert.strictEqual(new Set(FACES.map((f) => f.svg)).size, FACES.length);
+  assert.strictEqual(new Set(FACES.map((f) => f.id)).size, FACES.length);
+  for (const f of FACES) {
+    assert.ok(f.label && f.group && f.svg.startsWith('<svg') && !/NaN|undefined/.test(f.svg), f.id);
+    assert.ok(faceURL(f.id).startsWith('data:image/svg+xml'));
   }
 });
 
