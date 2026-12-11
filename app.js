@@ -80,6 +80,7 @@
   }
 
   const FAMILY_RATE = 0.2;
+  const MAX_COUNT = 100; // 한 번에 만드는 최대 장 수
   const state = { shape: 'random', seed: (Math.random() * 1e9) | 0 };
 
   // ---------- 컨트롤 ----------
@@ -229,7 +230,7 @@
 
   // ---------- 페이지 만들기 ----------
   function build() {
-    const count = Math.max(1, Math.min(20, parseInt($('count').value, 10) || 1));
+    const count = Math.max(1, Math.min(MAX_COUNT, parseInt($('count').value, 10) || 1));
     const rnd = mulberry32(state.seed);
     const shuffled = (arr) => {
       const a = arr.slice();
