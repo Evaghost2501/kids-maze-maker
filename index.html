@@ -37,6 +37,20 @@
     <select id="story"></select>
   </label>
 
+  <div class="field">길 힌트 글자
+    <input id="hint" type="text" maxlength="30" autocomplete="off" aria-label="길 힌트 글자">
+    <select id="hintTimes" aria-label="힌트 개수">
+      <option value="0">힌트 없음</option>
+      <option value="1" selected>한 번만</option>
+      <option value="2">두 번 되풀이</option>
+      <option value="3">세 번 되풀이</option>
+      <option value="5">다섯 번 되풀이</option>
+      <option value="8">여덟 번 되풀이</option>
+      <option value="auto">난이도에 맞춰 (어려울수록 많이)</option>
+    </select>
+    <small>맞는 길 위에 이 글자들이 차례로 놓여요. 30자까지 쓸 수 있고, 길이 짧으면 들어가는 만큼만 나와요.</small>
+  </div>
+
   <div class="field">우리 가족
     <label class="check inline"><input id="famOn" type="checkbox" checked> 가끔(다섯 장에 한 장쯤) 우리 가족이 주인공</label>
     <div id="faces" class="members"></div>

@@ -80,11 +80,19 @@
     };
     img.src = URL.createObjectURL(file);
   }
-  // 정답 길 위에 이름 글자를 순서대로 놓을 칸 (출발·도착과 겹치지 않게 고르게 배치)
-  function letterCells(m, kid) {
-    const n = kid ? kid.letters.length : 0;
-    if (!n || m.solution.length < (n + 1) * 3) return [];
-    return kid.letters.map((ch, k) => ({ ch, cell: m.solution[Math.round(((k + 1) * (m.solution.length - 1)) / (n + 1))] }));
+  // 힌트 글자(기본은 아이 이름)를 정답 길 위에 고르게 놓는다. times 번 되풀이하되,
+  // 길이 짧아 다 못 놓으면 되풀이를 줄이고, 그래도 넘치면 앞 글자부터 들어가는 만큼만 놓는다.
+  const HINT_AUTO = { easy: 1, normal: 1, hard: 1, expert: 2, master: 3, doctor: 4 };
+  function hintCells(m, letters, times) {
+    const L = m.solution.length, cap = Math.floor(L / 3) - 1; // 글자 사이가 세 칸쯤은 떨어지게
+    if (!letters.length || times < 1 || cap < 1) return { list: [], shown: '', times: 0 };
+    while (times > 1 && letters.length * times > cap) times--;
+    const one = letters.slice(0, cap);
+    const seq = Array.from({ length: times }, () => one).flat();
+    return {
+      shown: one.join(''), times,
+      list: seq.map((ch, k) => ({ ch, cell: m.solution[Math.round(((k + 1) * (L - 1)) / (seq.length + 1))] })),
+    };
   }
 
   const FAMILY_RATE = 0.2;
@@ -274,7 +282,7 @@
     const sol = opts && opts.solution
       ? `<path d="${lineD(pathPoints(m))}" fill="none" stroke="#e8352b" stroke-width="${f(Math.max(0.9, c * 0.2))}" stroke-linecap="round" stroke-linejoin="round"/>`
       : '';
-    const letters = letterCells(m, kid).map(({ ch, cell }) => {
+    const letters = (it.hints ? it.hints.list : []).map(({ ch, cell }) => {
       const [x, y] = [m.cells[cell].x, m.cells[cell].y];
       const fs = Math.max(2.6, c * (m.style === 'tri' ? 0.42 : 0.5));
       return `<text x="${f(x)}" y="${f(y)}" font-size="${f(fs)}" font-weight="700" fill="#2a6df4" text-anchor="middle" dominant-baseline="central">${esc(ch)}</text>`;
@@ -370,7 +378,15 @@
     $('shapeField').hidden = $('motif').value !== 'basic';
     const items = build();
     const kid = kidName($('kid').value);
-    try { localStorage.setItem('maze-kid', $('kid').value); } catch (e) { /* 저장 불가 환경은 무시 */ }
+    try {
+      localStorage.setItem('maze-kid', $('kid').value);
+      localStorage.setItem('maze-hint', JSON.stringify({ text: $('hint').value, times: $('hintTimes').value }));
+    } catch (e) { /* 저장 불가 환경은 무시 */ }
+    // 길 힌트: 직접 쓴 글자가 없으면 아이 이름을 쓴다
+    const hintText = $('hint').value.trim() || (kid ? kid.given : '');
+    $('hint').placeholder = kid ? `비워 두면 "${kid.given}"` : '예: 하울이 최고';
+    const hintLetters = Array.from(hintText.replace(/\s+/g, ''));
+    for (const it of items) it.hints = hintCells(it.maze, hintLetters, $('hintTimes').value === 'auto' ? HINT_AUTO[it.level.id] : +$('hintTimes').value);
     // 가족 이야기: 이름을 채우고, 주인공 자리에 얼굴 그림을 놓는다
     const nick = kid ? kid.nick : '우리 아이';
     for (const it of items) if (it.story.family) {
@@ -386,7 +402,7 @@
         <header>
           <h2>${esc(titleOf(it.story, kid))}</h2>
           <p class="tale">${esc(it.story.tale)}${
-            letterCells(it.maze, kid).length ? ` <span class="tip">가는 길에 ${kid.letters.map((ch) => `<b>${esc(ch)}</b>`).join(' → ')} 글자를 차례로 만나면 맞는 길이에요.</span>` : ''}</p>
+            it.hints.list.length ? ` <span class="tip">가는 길에 <b>${esc(Array.from(it.hints.shown).join(' → '))}</b> 글자를 차례로${it.hints.times > 1 ? ` ${it.hints.times}번 되풀이해서` : ''} 만나면 맞는 길이에요.</span>` : ''}</p>
           <div class="names"><div>이름 <span>${kid ? esc(kid.full) : '&nbsp;'}</span></div><div>날짜 <span>&nbsp;</span></div></div>
         </header>
         <div class="stage">${mazeSVG(it, { fixed: true }, kid)}</div>
@@ -428,7 +444,13 @@
   $('print').addEventListener('click', () => window.print());
   ['level', 'motif', 'style', 'story', 'count', 'answers'].forEach((id) => $(id).addEventListener('change', render));
   try { $('kid').value = localStorage.getItem('maze-kid') || ''; } catch (e) { /* 무시 */ }
+  try {
+    const h = JSON.parse(localStorage.getItem('maze-hint') || 'null');
+    if (h) { $('hint').value = h.text || ''; if ([...$('hintTimes').options].some((o) => o.value === h.times)) $('hintTimes').value = h.times; }
+  } catch (e) { /* 무시 */ }
   $('kid').addEventListener('input', render);
+  $('hint').addEventListener('input', render);
+  $('hintTimes').addEventListener('change', render);
   window.addEventListener('resize', fit);
 
   render();

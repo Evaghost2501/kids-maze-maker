@@ -191,3 +191,5 @@ button.link { all: unset; color: #2a6df4; text-decoration: underline; cursor: po
 .pick-grid img { width: 100%; height: 100%; display: block; }
 .page footer .legend img.mini { width: 6.5mm; height: 6.5mm; border-radius: 50%; vertical-align: middle; border: 0.25mm solid #999; }
 @media print { .picker { display: none; } }
+
+#hint + select { margin-top: 6px; }
