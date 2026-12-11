@@ -52,8 +52,8 @@ body {
   border-radius: 10px;
 }
 .field small { display: block; margin-top: 5px; font-size: 12px; font-weight: 400; color: #5b6475; }
-.page footer small { font-size: 3.5mm; color: #333; }
-.page footer small b { color: #2a6df4; }
+.page .names .tip { margin-right: auto; font-size: 3.7mm; color: #333; }
+.page .names .tip b { color: #2a6df4; }
 .chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
 .chips button {
   aspect-ratio: 1;
@@ -116,10 +116,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 }
 .page header { height: 30mm; flex: none; }
 .page h2 { margin: 0; font-size: 7.4mm; line-height: 1.25; text-align: center; }
-.page .names { display: flex; justify-content: flex-end; gap: 8mm; margin-top: 4mm; font-size: 4.2mm; }
-.page .names span { display: inline-block; min-width: 38mm; text-align: center; border-bottom: 0.4mm solid #000; }
+.page .names { display: flex; justify-content: flex-end; align-items: baseline; gap: 8mm; margin-top: 4mm; font-size: 4.2mm; }
+.page .names span { display: inline-block; min-width: 30mm; text-align: center; border-bottom: 0.4mm solid #000; }
 .page .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .page footer {
+  white-space: nowrap;
   flex: none;
   height: 9mm;
   display: flex;
