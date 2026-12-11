@@ -160,3 +160,13 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 }
 
 [hidden] { display: none !important; }
+
+/* 우리 가족 그림 고르기 */
+.check.inline { margin: 6px 0 8px; font-weight: 400; }
+.faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.face { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border: 2px dashed #b9c0cf; border-radius: 12px; background: #fff; cursor: pointer; font-size: 12px; }
+.face:hover, .face:focus-within { border-color: var(--ink); }
+.face img, .face span { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; font-size: 34px; }
+.face input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+button.link { all: unset; color: #2a6df4; text-decoration: underline; cursor: pointer; }
+.page footer .legend img.mini { width: 6.5mm; height: 6.5mm; border-radius: 50%; vertical-align: middle; border: 0.25mm solid #999; }

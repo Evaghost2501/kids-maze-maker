@@ -31,7 +31,7 @@ test('모든 길 모양 × 모양 × 난이도: 입구→출구로 풀 수 있�
       assert.ok(m.cellCount >= 15, `${tag(c, seed)}: 칸이 너무 적음 (${m.cellCount})`);
       // 모양이 조각나서 일부만 남지 않았는지: 같은 모양의 네모 길 미로와 넓이가 비슷해야 한다
       if (c.frame) assert.ok(typeof c.frame.draw(m.box, 3, m) === 'string' && !/NaN|undefined/.test(c.frame.draw(m.box, 3, m)), `${tag(c, seed)}: 꾸밈 그림 오류`);
-      if (s === 1 && c.style.id !== 'polar' && !c.frame) {
+      if (s === 1 && c.style.id !== 'polar' && c.style.id !== 'contour' && !c.frame) {
         const area = (mm) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const k of mm.cells) { x0 = Math.min(x0, k.x); x1 = Math.max(x1, k.x); y0 = Math.min(y0, k.y); y1 = Math.max(y1, k.y); } return (x1 - x0) * (y1 - y0); };
         const ref = generate({ shape: c.shape.id, style: 'square', cell: c.level.cell, seed });
         assert.ok(area(m) > area(ref) * 0.6, `${tag(c, seed)}: 모양의 일부만 남음`);
@@ -154,4 +154,41 @@ test('이야기: 모든 원소·알파벳·공룡·모티브에 빈 곳 없는 �
   assert.strictEqual(S.josa('이구아노돈', '이', '가'), '이구아노돈이');
   assert.strictEqual(S.josa('티라노사우루스', '이', '가'), '티라노사우루스가');
   assert.strictEqual(S.josa('프테라노돈 (익룡)', '은', '는'), '프테라노돈은');
+});
+
+test('우리 가족 이야기: 모든 모티브에 있고, 가족이 꼭 등장하며, 빈칸이 남지 않는다', () => {
+  const { familyStories, fillFamily, FAMILY_FACE } = require('../stories.js');
+  const cases = [['basic', {}], ['space', {}], ['robot', {}], ['science', {}], ['science', { element: 'Ca', elementName: '칼슘' }],
+    ...FRAMES.filter((f) => f.group === 'dino').map((f) => ['dino', { name: f.name, diet: f.diet }]),
+    ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((letter) => ['alpha', { letter }])];
+  for (const [theme, info] of cases) {
+    const list = familyStories(theme, info);
+    assert.ok(list.length >= 2, `${theme}: 이야기가 모자람`);
+    for (const raw of list) {
+      for (const nick of ['하울이', null]) {
+        const s = fillFamily(raw, nick);
+        assert.ok(s.family && s.title && s.tale.length > 30, `${theme}: 내용 없음`);
+        assert.ok(!/\{|\}|undefined|null/.test(s.title + s.tale), `${theme}: 빈칸이 남음 → ${s.title} ${s.tale}`);
+        assert.ok(s.tale.includes(nick || '우리 아이') || s.from.who || s.to.who);
+      }
+      const who = [raw.from, raw.to].filter((x) => x.who);
+      assert.ok(who.length >= 1 && who.every((x) => FAMILY_FACE[x.who]), `${theme}: 가족이 등장하지 않음`);
+      assert.ok(raw.from.who !== raw.to.who || !raw.from.who, `${theme}: 출발과 도착이 같은 사람`);
+    }
+  }
+});
+
+test('둘레 길: 어울리는 모양에만 쓰이고, 길 너비가 펜으로 그릴 만큼 남는다', () => {
+  const ok = SHAPES.filter((s) => s.styles.includes('contour')).map((s) => s.id);
+  for (const id of ['circle', 'heart', 'star', 'dinobody', 'disc']) assert.ok(ok.includes(id), id + ' 에서 둘레 길을 쓸 수 없음');
+  for (const id of ['letter-A', 'moon', 'ptable', 'fish']) assert.ok(!ok.includes(id), id + ' 는 둘레 길에 맞지 않음');
+  for (const id of ok) for (const level of LEVELS) {
+    const m = generate({ shape: id, style: 'contour', cell: level.cell, mix: level.mix, seed: 77 });
+    // 고리 하나의 두께(= 길 너비)는 방향마다 다르다: 변형 전 두께 × 그 방향으로 늘어난 비율
+    let min = Infinity;
+    const c0 = m.cells[0];
+    for (const c of m.cells.slice(1))
+      min = Math.min(min, m.cell * Math.hypot(c.x - c0.x, c.y - c0.y) / Math.hypot(c.raw[0] - c0.raw[0], c.raw[1] - c0.raw[1]));
+    assert.ok(min > 2.6, `${id}/${level.id}: 길이 너무 좁음 (${min.toFixed(2)}mm)`);
+  }
 });

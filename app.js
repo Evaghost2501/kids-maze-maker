@@ -1,9 +1,9 @@
 (function () {
   'use strict';
-  const { SHAPES, STYLES, LEVELS, generate, drawn, wallLines, pathPoints, cellPoint, place, shapeLine, verify, mulberry32 } = MazeCore;
-  const { FRAMES } = MazeDecor;
+  const { SHAPES, STYLES, LEVELS, generate, drawn, wallLines, pathPoints, verify, mulberry32 } = MazeCore;
+  const { FRAMES, ELEMENTS } = MazeDecor;
 
-  const { BASIC: STORIES, storiesFor } = MazeStories;
+  const { BASIC: STORIES, storiesFor, familyStories, fillFamily, FAMILY_FACE } = MazeStories;
 
   // 모티브: 어떤 모양/꾸밈을 고를지 묶어 놓은 것
   const ALL_STYLES = STYLES.map((s) => s.id);
@@ -43,7 +43,35 @@
       letters: Array.from(given),
     };
   }
-  const titleOf = (story, kid) => (kid ? `${kid.call} ${story.goal} 도와줘!` : `${story.goal} 도와주세요!`);
+  const titleOf = (story, kid) => (story.title ? (kid ? kid.call + ' ' : '') + story.title
+    : kid ? `${kid.call} ${story.goal} 도와줘!` : `${story.goal} 도와주세요!`);
+
+  // ---------- 우리 가족 그림 ----------
+  // 그림은 이 기기의 저장 공간에만 둔다 (서버로 보내지 않는다)
+  const WHO = [['mom', '엄마'], ['dad', '아빠'], ['kid', '아이']];
+  const family = { on: true, img: Object.assign({}, window.MAZE_FAMILY_DEFAULTS || {}) };
+  try {
+    const saved = JSON.parse(localStorage.getItem('maze-family') || 'null');
+    if (saved) { family.on = saved.on !== false; Object.assign(family.img, saved.img || {}); }
+  } catch (e) { /* 무시 */ }
+  const saveFamily = () => { try { localStorage.setItem('maze-family', JSON.stringify(family)); } catch (e) { /* 용량 초과 등은 무시 */ } };
+  const whoName = (who, kid) => (who === 'kid' ? (kid ? kid.nick : '우리 아이') : who === 'mom' ? '엄마' : '아빠');
+  // 고른 그림 파일을 작은 정사각형(흰 바탕)으로 줄여서 보관한다
+  function shrink(file, done) {
+    const img = new Image();
+    img.onload = () => {
+      const S = 280, cv = document.createElement('canvas');
+      cv.width = cv.height = S;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, S, S);
+      const k = Math.min(S / img.width, S / img.height);
+      g.drawImage(img, (S - img.width * k) / 2, (S - img.height * k) / 2, img.width * k, img.height * k);
+      URL.revokeObjectURL(img.src);
+      done(cv.toDataURL('image/jpeg', 0.86));
+    };
+    img.src = URL.createObjectURL(file);
+  }
   // 정답 길 위에 이름 글자를 순서대로 놓을 칸 (출발·도착과 겹치지 않게 고르게 배치)
   function letterCells(m, kid) {
     const n = kid ? kid.letters.length : 0;
@@ -51,6 +79,7 @@
     return kid.letters.map((ch, k) => ({ ch, cell: m.solution[Math.round(((k + 1) * (m.solution.length - 1)) / (n + 1))] }));
   }
 
+  const FAMILY_RATE = 0.2;
   const state = { shape: 'random', seed: (Math.random() * 1e9) | 0 };
 
   // ---------- 컨트롤 ----------
@@ -61,6 +90,28 @@
   STYLES.forEach((s) => $('style').add(new Option(`${s.icon} ${s.name}`, s.id)));
   $('story').add(new Option('✨ 모티브에 맞는 이야기', 'auto'));
   STORIES.forEach((s) => $('story').add(new Option(`${s.from} → ${s.to}`, s.id)));
+
+  function drawFaces() {
+    $('faces').innerHTML = '';
+    WHO.forEach(([who, label]) => {
+      const box = document.createElement('label');
+      box.className = 'face';
+      box.title = label + ' 그림 고르기';
+      box.innerHTML = (family.img[who] ? `<img src="${family.img[who]}" alt="">` : `<span>${FAMILY_FACE[who]}</span>`) + `<b>${label}</b>`;
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.addEventListener('change', () => {
+        if (input.files[0]) shrink(input.files[0], (url) => { family.img[who] = url; saveFamily(); drawFaces(); render(); });
+      });
+      box.appendChild(input);
+      $('faces').appendChild(box);
+    });
+  }
+  drawFaces();
+  $('famOn').checked = family.on;
+  $('famOn').addEventListener('change', () => { family.on = $('famOn').checked; saveFamily(); render(); });
+  $('famClear').addEventListener('click', () => { family.img = Object.assign({}, window.MAZE_FAMILY_DEFAULTS || {}); saveFamily(); drawFaces(); render(); });
 
   [{ id: 'random', name: '골고루 섞기', icon: '🎲' }, ...basicShapes].forEach((s) => {
     const b = document.createElement('button');
@@ -83,18 +134,37 @@
   const LABEL_FONT = 'font-family="Arial, Helvetica, sans-serif" font-weight="700"';
 
   // IN / OUT 표시: 화살표 + 큼직한 이야기 캐릭터 + 글자
-  function markSVG(m, g, emoji, fill) {
+  let clipNo = 0;
+  function markSVG(m, g, who, fill) {
     const E = m.markSize;
-    const near = place(m, g.near), far = place(m, g.far), text = place(m, g.text), em = place(m, g.emoji);
+    const near = g.near, far = g.far, text = g.text, em = g.emoji;
     const [tail, head] = g.label === 'IN' ? [far, near] : [near, far];
     const dx = head[0] - tail[0], dy = head[1] - tail[1], len = Math.hypot(dx, dy) || 1;
     const ux = dx / len, uy = dy / len;
     const bx = head[0] - ux * 2.8, by = head[1] - uy * 2.8; // 화살촉 밑변
+    // 캐릭터: 이모지, 또는 가족 그림(없으면 얼굴 이모지)
+    const src = who.who && family.img[who.who];
+    let face;
+    if (src) {
+      const id = 'face' + (++clipNo), r = E / 2 - 0.9, q = r * 0.98;
+      face = `<circle cx="${f(em[0])}" cy="${f(em[1])}" r="${f(E / 2)}" fill="${fill}"/>` +
+        `<clipPath id="${id}"><circle cx="${f(em[0])}" cy="${f(em[1])}" r="${f(r)}"/></clipPath>` +
+        `<circle cx="${f(em[0])}" cy="${f(em[1])}" r="${f(r)}" fill="#fff"/>` +
+        `<image href="${src}" x="${f(em[0] - q)}" y="${f(em[1] - q)}" width="${f(q * 2)}" height="${f(q * 2)}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid meet"/>`;
+    } else {
+      face = `<circle cx="${f(em[0])}" cy="${f(em[1])}" r="${f(E / 2)}" fill="${fill}"/>` +
+        `<text x="${f(em[0])}" y="${f(em[1])}" font-size="${f(E * 0.66)}" text-anchor="middle" dominant-baseline="central">${who.who ? FAMILY_FACE[who.who] : who}</text>`;
+    }
     return `<path d="M${f(tail[0])} ${f(tail[1])}L${f(bx)} ${f(by)}" fill="none" stroke="#111" stroke-width="1.3" stroke-linecap="round"/>` +
       `<path d="M${f(head[0])} ${f(head[1])}L${f(bx - uy * 1.9)} ${f(by + ux * 1.9)}L${f(bx + uy * 1.9)} ${f(by - ux * 1.9)}Z" fill="#111"/>` +
-      `<circle cx="${f(em[0])}" cy="${f(em[1])}" r="${f(E / 2)}" fill="${fill}"/>` +
-      `<text x="${f(em[0])}" y="${f(em[1])}" font-size="${f(E * 0.66)}" text-anchor="middle" dominant-baseline="central">${emoji}</text>` +
+      face +
       `<text x="${f(text[0])}" y="${f(text[1])}" font-size="4.4" ${LABEL_FONT} fill="#111" text-anchor="middle" dominant-baseline="central">${g.label}</text>`;
+  }
+  // 아래쪽 설명 줄에 쓰는 캐릭터 표시
+  function whoLabel(who, kid) {
+    if (!who.who) return who;
+    const src = family.img[who.who];
+    return (src ? `<img class="mini" src="${src}" alt="">` : FAMILY_FACE[who.who]) + ' ' + esc(whoName(who.who, kid));
   }
 
   function mazeSVG(it, opts, kid) {
@@ -108,7 +178,7 @@
     const grow = (x, y, r) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
     for (const line of lines) for (const p of line) grow(p[0], p[1], sw);
     for (const g of [m.marks.in, m.marks.out]) {
-      const em = place(m, g.emoji), tx = place(m, g.text);
+      const em = g.emoji, tx = g.text;
       grow(em[0], em[1], E / 2 + 0.5);
       grow(tx[0], tx[1], 5);
     }
@@ -118,9 +188,11 @@
     if (frame) {
       const o = c * 0.9 + 1.5;
       for (const z of [...m.zones, ...(frame.extent ? [frame.extent(m.box)] : [])]) { grow(z.x0, z.y0, 0); grow(z.x1, z.y1, 0); }
-      const cover = m.disc
+      const cover = m.outline && !m.disc
+        ? `<path d="${lineD(m.outline)}Z"/>`
+        : m.disc
         ? `<circle cx="${f(m.disc.x)}" cy="${f(m.disc.y)}" r="${f(m.disc.r)}"/>`
-        : `<path d="${m.cells.map((k) => lineD(shapeLine(m, k.poly)) + 'Z').join('')}"/>`;
+        : `<path d="${m.cells.map((k) => lineD(k.poly) + 'Z').join('')}"/>`;
       art = `<g fill="#fff" stroke="#111" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round">${frame.draw(m.box, o, m)}</g>` +
         `<g fill="#fff" stroke="#fff" stroke-width="0.4">${cover}</g>`;
     }
@@ -132,7 +204,7 @@
       ? `<path d="${lineD(pathPoints(m))}" fill="none" stroke="#e8352b" stroke-width="${f(Math.max(0.9, c * 0.2))}" stroke-linecap="round" stroke-linejoin="round"/>`
       : '';
     const letters = letterCells(m, kid).map(({ ch, cell }) => {
-      const [x, y] = cellPoint(m, cell);
+      const [x, y] = [m.cells[cell].x, m.cells[cell].y];
       const fs = Math.max(2.6, c * (m.style === 'tri' ? 0.42 : 0.5));
       return `<text x="${f(x)}" y="${f(y)}" font-size="${f(fs)}" font-weight="700" fill="#2a6df4" text-anchor="middle" dominant-baseline="central">${esc(ch)}</text>`;
     }).join('');
@@ -164,6 +236,10 @@
     const order = shuffled(MOTIFS.map((g) => g.id));
     const styleBag = shuffled(STYLES);
     const used = new Map(); // 같은 이야기 묶음에서 차례로 꺼내 겹치지 않게
+    // 가족 이야기가 나올 쪽: 다섯 장마다 한 장을 무작위로 고른다 (미로 모양에 영향을 주지 않게 따로 굴린다)
+    const famRnd = mulberry32((state.seed ^ 0x5fa317) >>> 0);
+    const per = Math.round(1 / FAMILY_RATE), famPages = new Set();
+    for (let p0 = 0; p0 < count; p0 += per) famPages.add(p0 + ((famRnd() * per) | 0));
     const motif = $('motif').value;
 
     const items = [];
@@ -197,11 +273,15 @@
       let story = STORIES.find((s) => s.id === $('story').value);
       if (!story) {
         const letter = item.shape.startsWith('letter-') ? item.shape.slice(7) : null;
-        const pool = storiesFor(item.theme, {
+        const info = {
           letter, name: fr && fr.group === 'dino' ? fr.name : null, diet: fr ? fr.diet : null,
           element: fr && fr.element ? fr.element(maze) : null,
-        });
-        const key = pool === STORIES ? 'basic' : item.theme + ':' + (letter || (fr ? fr.id : ''));
+        };
+        if (info.element) info.elementName = (ELEMENTS.find((e) => e[1] === info.element) || [])[2];
+        // 다섯 장에 한 장꼴로 우리 가족이 주인공인 이야기가 나온다
+        const fam = family.on && famPages.has(i);
+        const pool = fam ? familyStories(item.theme, info) : storiesFor(item.theme, info);
+        const key = (fam ? 'family:' : '') + (pool === STORIES ? 'basic' : item.theme + ':' + (letter || (fr ? fr.id : '')));
         if (!used.has(key)) used.set(key, (rnd() * pool.length) | 0);
         story = pool[used.get(key) % pool.length];
         used.set(key, used.get(key) + 1);
@@ -216,6 +296,7 @@
     const items = build();
     const kid = kidName($('kid').value);
     try { localStorage.setItem('maze-kid', $('kid').value); } catch (e) { /* 저장 불가 환경은 무시 */ }
+    for (const it of items) if (it.story.family || it.rawStory) { it.rawStory = it.rawStory || it.story; it.story = fillFamily(it.rawStory, kid && kid.nick); }
     const html = items.map((it, i) => `
       <section class="page">
         <header>
@@ -226,7 +307,7 @@
         </header>
         <div class="stage">${mazeSVG(it, { fixed: true }, kid)}</div>
         <footer>
-          <div class="legend"><b>IN</b> ${it.story.from} &nbsp;➜&nbsp; <b>OUT</b> ${it.story.to}</div>
+          <div class="legend"><b>IN</b> ${whoLabel(it.story.from, kid)} &nbsp;➜&nbsp; <b>OUT</b> ${whoLabel(it.story.to, kid)}</div>
           <div>${kid ? esc(kid.nick) + '의 미로 ' : ''}${i + 1}번 · ${esc(it.name)} · ${it.style.short} · ${it.level.name.split(' (')[0]} · No.${it.maze.seed}</div>
         </footer>
       </section>`);

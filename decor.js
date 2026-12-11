@@ -256,7 +256,7 @@
   ];
   const DIET = {'trex': 'carn', 'allo': 'carn', 'carno': 'carn', 'dilopho': 'carn', 'veloci': 'carn', 'spino': 'carn', 'ptera': 'sky', 'plesio': 'sea'}; // 나머지는 초식
   const DINOS = SPECIES.map(([id, name, sp]) => ({
-    id, name, group: 'dino', diet: DIET[id] || 'herb', shape: 'dinobody', maxW: 134, maxH: 118, styles: POLY, cellScale: 0.85,
+    id, name, group: 'dino', diet: DIET[id] || 'herb', shape: 'dinobody', maxW: 134, maxH: 118, styles: [...POLY, 'contour'], cellScale: 0.85,
     zones: (b) => buildDino(b, sp).zones,
     draw: (b) => buildDino(b, sp).svg,
   }));
@@ -358,7 +358,7 @@
       },
     },
     {
-      id: 'ufo', name: 'UFO', group: 'space', shape: 'disc', maxW: 170, maxH: 100, styles: POLY, cellScale: 0.9,
+      id: 'ufo', name: 'UFO', group: 'space', shape: 'disc', maxW: 170, maxH: 100, styles: [...POLY, 'contour'], cellScale: 0.9,
       zones(b) {
         const r = 0.2 * b.w;
         return [zone(b.cx - r - 4, b.y0 - 26, b.cx + r + 4, b.y0 + 0.2 * b.h),

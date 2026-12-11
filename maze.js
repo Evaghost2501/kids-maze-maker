@@ -213,6 +213,7 @@
     { id: 'tri', name: '세모 길', short: '세모 길', icon: '△' },
     { id: 'wave', name: '꼬불꼬불 곡선 길', short: '곡선 길', icon: '〰️' },
     { id: 'polar', name: '동글동글 원형 길', short: '원형 길', icon: '◎' },
+    { id: 'contour', name: '둘레를 따라 도는 길', short: '둘레 길', icon: '🌀' },
   ];
 
   // cell = 길 너비(mm), mix = 갈림길을 얼마나 많이 섞을지 (클수록 헷갈리는 긴 샛길이 늘어남)
@@ -346,8 +347,9 @@
   }
 
   // 원형(동심원) 격자 → { cells, walls }
-  function polarGrid(c, R) {
-    const K = Math.max(3, Math.floor(R / c));
+  function polarGrid(c, R, rings) {
+    const K = rings || Math.max(3, Math.floor(R / c));
+    const outline = [];
     const w = R / K;
     const P = (r, a) => [R + r * Math.cos(a), R + r * Math.sin(a)];
     const arc = (r, a0, a1) => {
@@ -376,12 +378,72 @@
         const inner = k === 1 ? 0 : base[k - 1] + Math.floor((j * count[k - 1]) / n);
         walls.push({ a: id, b: inner, pts: arc(k * w, a0, a1), mid: P(k * w, (a0 + a1) / 2) });
         // 같은 고리의 옆 칸과의 사이 (곧은 벽)
-        walls.push({ a: id, b: base[k] + ((j + 1) % n), pts: [P(k * w, a1), P((k + 1) * w, a1)], mid: P((k + 0.5) * w, a1) });
+        walls.push({ a: id, b: base[k] + ((j + 1) % n), pts: [P(k * w, a1), P((k + 1) * w, a1)], mid: P((k + 0.5) * w, a1), along: true });
         // 맨 바깥 테두리
-        if (k === K - 1) walls.push({ a: id, b: -1, pts: arc(R, a0, a1), mid: P(R, (a0 + a1) / 2) });
+        if (k === K - 1) { walls.push({ a: id, b: -1, pts: arc(R, a0, a1), mid: P(R, (a0 + a1) / 2) }); outline.push(...arc(R, a0, a1).slice(1)); }
       }
     }
-    return { cells, walls, cell: c, disc: { x: R, y: R, r: R } };
+    return { cells, walls, cell: w, disc: { x: R, y: R, r: R }, outline };
+  }
+
+  // 둘레 길: 원형 격자를 모양의 윤곽에 맞춰 늘인다 → 벽이 윤곽을 따라 겹겹이 돈다
+  // 모양의 중심과, 중심에서 각 방향으로 윤곽까지의 거리
+  function contourInfo(shape, W, H) {
+    const inside = (x, y) => x >= 0 && x <= W && y >= 0 && y <= H && shape.test(x / W, y / H);
+    // 중심: 모양의 무게중심 (모양 밖이면 가장 가까운 안쪽 점)
+    let sx = 0, sy = 0;
+    const G = 48, pts = [];
+    for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+      const x = ((i + 0.5) / G) * W, y = ((j + 0.5) / G) * H;
+      if (inside(x, y)) { sx += x; sy += y; pts.push([x, y]); }
+    }
+    let C = [sx / pts.length, sy / pts.length];
+    if (!inside(C[0], C[1])) C = pts.reduce((best, p) => (Math.hypot(p[0] - C[0], p[1] - C[1]) < Math.hypot(best[0] - C[0], best[1] - C[1]) ? p : best));
+    const NS = 360;
+    let r = [];
+    for (let k = 0; k < NS; k++) {
+      const th = (2 * Math.PI * k) / NS, cx = Math.cos(th), cy = Math.sin(th);
+      let d = 0;
+      while (inside(C[0] + cx * (d + 0.4), C[1] + cy * (d + 0.4))) d += 0.4;
+      r.push(Math.max(d, 4));
+    }
+    // 모서리를 조금 둥글린다
+    for (let pass = 0; pass < 2; pass++) r = r.map((_, k) => { let t = 0; for (let j = -3; j <= 3; j++) t += r[(k + j + NS) % NS]; return t / 7; });
+    const avg = r.reduce((a, b) => a + b, 0) / NS, min = Math.min(...r);
+    // 이렇게 만든 윤곽이 원래 모양을 얼마나 덮는가 (구멍이 있거나 굽은 모양은 낮게 나온다)
+    let hit = 0;
+    for (const p of pts) {
+      const dx = p[0] - C[0], dy = p[1] - C[1];
+      let t = (Math.atan2(dy, dx) / (2 * Math.PI)) * NS;
+      if (t < 0) t += NS;
+      if (Math.hypot(dx, dy) <= r[Math.floor(t) % NS] + 1.5) hit++;
+    }
+    return { C, r, NS, avg, min, cover: hit / pts.length };
+  }
+  // 둘레 길에 어울리는 모양인가: 중심에서 윤곽 전체가 보이고, 너무 가늘지 않아야 한다
+  function contourFits(shape) {
+    const k = contourInfo(shape, 100 * shape.aspect, 100);
+    return k.cover >= 0.94 && k.min / k.avg >= 0.4;
+  }
+
+  // 둘레 길: 원형 격자를 모양의 윤곽에 맞춰 늘인다 → 벽이 윤곽을 따라 겹겹이 돈다
+  function contourGrid(shape, c, maxW, maxH) {
+    const W = Math.min(maxW, maxH * shape.aspect), H = W / shape.aspect;
+    const { C, r, NS, avg, min } = contourInfo(shape, W, H);
+    const cc = c * 0.78; // 둘레 길은 겹이 많아야 제맛이라 길을 조금 좁게 잡는다
+    // 가장 좁은 방향에서도 펜이 지나갈 너비가 남도록 고리 수를 정한다
+    const K = Math.max(5, Math.floor(Math.min(avg / cc, min / Math.max(0.62 * cc, 2.9))));
+    const g = polarGrid(c, avg, K);
+    g.disc = null;
+    g.warp = (p) => {
+      const dx = p[0] - avg, dy = p[1] - avg;
+      let t = (Math.atan2(dy, dx) / (2 * Math.PI)) * NS;
+      if (t < 0) t += NS;
+      const i = Math.floor(t) % NS, f = t - Math.floor(t);
+      const s = (r[i] * (1 - f) + r[(i + 1) % NS] * f) / avg;
+      return [C[0] + dx * s, C[1] + dy * s];
+    };
+    return g;
   }
 
   // ---------- 길찾기 ----------
@@ -408,6 +470,12 @@
   }
 
   // ---------- 미로 생성 ----------
+  // 둘레 길은 어울리는 모양에서만 고를 수 있게 한다
+  for (const sh of SHAPES) {
+    const all = sh.styles || STYLES.map((t) => t.id);
+    sh.styles = all.filter((id) => id !== 'contour' || contourFits(sh));
+  }
+
   function generate(opts) {
     const shape = SHAPES.find((s) => s.id === opts.shape) || SHAPES[0];
     const style = (STYLES.find((s) => s.id === opts.style) || STYLES[0]).id;
@@ -417,15 +485,17 @@
     const seed = opts.seed >>> 0;
     const rnd = mulberry32(seed);
 
-    const g = style === 'polar' ? polarGrid(cell, Math.min(maxW, maxH) / 2) : polyGrid(style, shape, cell, maxW, maxH);
+    const g = style === 'polar' ? polarGrid(cell, Math.min(maxW, maxH) / 2)
+      : style === 'contour' ? contourGrid(shape, cell, maxW, maxH)
+        : polyGrid(style, shape, cell, maxW, maxH);
     cell = g.cell;
     const m = {
-      labels: g.labels || null, disc: g.disc || null,
+      labels: g.labels || null, disc: g.disc || null, outline: g.outline || null,
       style, shape: style === 'polar' ? 'circle' : shape.id, seed, cell,
       cells: g.cells, walls: g.walls,
       open: new Uint8Array(g.walls.length), // 1 이면 뚫린 곳 (그리지 않는 벽)
       adj: g.cells.map(() => []),
-      warp: null,
+      warp: g.warp || null,
     };
     const N = m.cells.length;
     const outer = []; // 바깥 테두리 벽 번호
@@ -445,6 +515,22 @@
       const fx = wv(), fy = wv();
       m.warp = (p) => [p[0] + fx(p[1]), p[1] + fy(p[0])];
     }
+    // 변형(물결·둘레 길)은 격자에 미리 적용해 둔다 → 이후 계산과 그리기는 모두 실제 종이 위 좌표로 한다
+    if (m.warp) {
+      for (const c of m.cells) {
+        c.raw = [c.x, c.y];
+        [c.x, c.y] = m.warp(c.raw);
+        if (c.poly) c.poly = warpLine(m, [...c.poly, c.poly[0]]).slice(0, -1);
+        c.rad = 0;
+      }
+      for (const wl of m.walls) {
+        wl.rawMid = wl.mid;
+        wl.pts = warpLine(m, wl.pts);
+        wl.mid = m.warp(wl.mid);
+        for (const i of [wl.a, wl.b]) if (i >= 0) for (const p of wl.pts) m.cells[i].rad = Math.max(m.cells[i].rad, Math.hypot(p[0] - m.cells[i].x, p[1] - m.cells[i].y));
+      }
+      if (m.outline) m.outline = warpLine(m, [...m.outline, m.outline[0]]).slice(0, -1);
+    }
 
     // 신장 트리 만들기 (growing tree: 대부분 가장 최근 칸에서, 가끔 아무 칸에서 뻗는다)
     const seen = new Uint8Array(N);
@@ -455,7 +541,10 @@
       const idx = rnd() < mix ? (rnd() * active.length) | 0 : active.length - 1;
       const cand = m.adj[active[idx]].filter((e) => !seen[e.to]);
       if (!cand.length) { active.splice(idx, 1); continue; }
-      const e = cand[(rnd() * cand.length) | 0];
+      // 둘레 길은 고리를 따라 도는 쪽을 더 자주 골라서, 길이 윤곽을 따라 길게 이어지게 한다
+      const ring = style === 'contour' ? cand.filter((e) => m.walls[e.w].along) : [];
+      const from = ring.length && rnd() < 0.72 ? ring : cand;
+      const e = from[(rnd() * from.length) | 0];
       m.open[e.w] = 1;
       seen[e.to] = 1;
       active.push(e.to);
@@ -507,8 +596,25 @@
       return worst;
     };
     const enough = (list) => new Set(list.map((w) => m.walls[w].a)).size >= 2;
-    const freeList = outer.filter(free);
-    const pool = enough(freeList) ? freeList : outer;
+    // 입구에서 그림까지 가는 짧은 선이 (휘어진) 다른 테두리 벽을 스치면 안 된다
+    const cut = (a, b, c, d) => {
+      const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+      const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d);
+      return d1 * d2 <= 0 && d3 * d4 <= 0;
+    };
+    const clear = (w) => {
+      const g2 = geos.get(w), a = g2.near, b = g2.emoji;
+      for (const v of outer) {
+        const pts = m.walls[v].pts;
+        if (Math.hypot(m.walls[v].mid[0] - a[0], m.walls[v].mid[1] - a[1]) > E + 30) continue;
+        for (let i = 1; i < pts.length; i++) if (cut(a, b, pts[i - 1], pts[i])) return false;
+      }
+      return true;
+    };
+    const clearList = m.warp ? outer.filter(clear) : outer;
+    const outerOK = enough(clearList) ? clearList : outer;
+    const freeList = outerOK.filter(free);
+    const pool = enough(freeList) ? freeList : outerOK;
     const scored = pool.map((w) => ({ w, o: overlap(w) })).sort((p1, p2) => p1.o - p2.o);
     let cand = scored.filter((k) => k.o <= 0).map((k) => k.w);
     m.tier = pool === freeList ? 0 : 2; // 0: 겹침 없음, 1: 미로와 조금 겹침, 2: 꾸밈 그림을 피하지 못함
@@ -526,10 +632,10 @@
     // (길이 멀수록 좋지만, 종이 위에서도 서로 떨어져 있도록 거리를 함께 본다)
     let span = 1;
     for (const c of m.cells) span = Math.max(span, Math.hypot(c.x - m.cells[0].x, c.y - m.cells[0].y));
-    const farthest = (r, not) => {
+    const farthest = (r, not, okCell) => {
       let bestC = -1, bestScore = -1;
       for (let i = 0; i < N; i++) {
-        if (!candCell[i] || i === not) continue;
+        if (!candCell[i] || i === not || (okCell && !okCell[i])) continue;
         const apart = not < 0 ? 1 : Math.min(1, Math.hypot(m.cells[i].x - m.cells[not].x, m.cells[i].y - m.cells[not].y) / (0.6 * span));
         const score = r.dist[i] * (0.35 + 0.65 * apart);
         if (score > bestScore) { bestScore = score; bestC = i; }
@@ -537,7 +643,6 @@
       return bestC;
     };
     const A = farthest(bfs(m, m.walls[cand[0]].a, isOpen), -1);
-    const B = farthest(bfs(m, A, isOpen), A);
     const pick = (cellIdx, avoid) => {
       const mine = cand.filter((w) => m.walls[w].a === cellIdx);
       const far = avoid ? mine.filter((w) => {
@@ -548,6 +653,13 @@
       return list[(rnd() * list.length) | 0];
     };
     let entry = pick(A, null);
+    // 도착 칸은 표시 그림이 출발 그림과 겹치지 않는 자리가 있는 칸 중에서 고른다
+    const roomy = new Uint8Array(N);
+    const pA = geos.get(entry).emoji;
+    for (const w of cand) { const p = geos.get(w).emoji; if (Math.hypot(p[0] - pA[0], p[1] - pA[1]) >= E + 8) roomy[m.walls[w].a] = 1; }
+    const fromA = bfs(m, A, isOpen);
+    let B = farthest(fromA, A, roomy);
+    if (B < 0) B = farthest(fromA, A);
     let exit = pick(B, geos.get(entry).emoji);
     // 출발이 위쪽(같으면 왼쪽)에 오도록
     const pe = geos.get(entry).emoji, px = geos.get(exit).emoji;
@@ -580,8 +692,8 @@
     return out;
   }
 
-  function shapeLine(m, pts, raw) {
-    if (!m.warp || raw) return pts;
+  // 변형 전 좌표의 꺾은선을 잘게 나눠 변형한다 (곧은 선이 부드러운 곡선이 된다)
+  function warpLine(m, pts) {
     const out = [];
     for (let i = 0; i < pts.length; i++) {
       if (i > 0) {
@@ -594,24 +706,29 @@
     return out;
   }
 
-  // 벽 번호 목록 → 실제로 그릴 꺾은선들 (raw=true 면 물결 변형 전)
-  function wallLines(m, list, raw) {
-    return list.map((w) => shapeLine(m, m.walls[w].pts, raw));
+  // 벽 번호 목록 → 실제로 그릴 꺾은선들
+  function wallLines(m, list) {
+    return list.map((w) => m.walls[w].pts);
   }
 
   // 정답 선: IN 화살표 → 입구 → 칸 중심들 → 출구 → OUT 화살표
-  function pathPoints(m, raw) {
-    const pts = [m.marks.in.far, m.walls[m.entry].mid];
+  function pathPoints(m) {
+    const warped = !!m.warp;
+    const mid = (w) => (warped ? m.walls[w].rawMid : m.walls[w].mid);
+    const inner = [mid(m.entry)];
     m.solution.forEach((c, k) => {
-      if (k > 0) pts.push(m.walls[m.solutionWalls[k - 1]].mid);
-      pts.push([m.cells[c].x, m.cells[c].y]);
+      if (k > 0) inner.push(mid(m.solutionWalls[k - 1]));
+      inner.push(warped ? m.cells[c].raw : [m.cells[c].x, m.cells[c].y]);
     });
-    pts.push(m.walls[m.exit].mid, m.marks.out.far);
-    return shapeLine(m, pts, raw);
+    inner.push(mid(m.exit));
+    // 변형된 미로에서는 변형 전 좌표로 길을 만든 뒤 함께 휘어야 벽을 스치지 않는다
+    return [m.marks.in.far, ...(warped ? warpLine(m, inner) : inner), m.marks.out.far];
   }
 
-  const place = (m, p) => (m.warp ? m.warp(p) : p);
-  const cellPoint = (m, i) => place(m, [m.cells[i].x, m.cells[i].y]);
+  // (예전 방식과의 호환용: 이제 좌표는 이미 변형이 적용되어 있다)
+  const place = (m, p) => p;
+  const shapeLine = (m, pts) => pts;
+  const cellPoint = (m, i) => [m.cells[i].x, m.cells[i].y];
 
   // ---------- 검증: "그려지는 벽 목록"만 보고 실제로 풀 수 있는지 확인 ----------
   function verify(m, list) {
