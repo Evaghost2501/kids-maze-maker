@@ -198,6 +198,8 @@
     { id: 'box', name: '네모', group: 'part', aspect: 1, test: () => true },
     { id: 'tall', name: '네모', group: 'part', aspect: 0.64, test: () => true },
     { id: 'ellipse', name: '타원', group: 'part', aspect: 1.5, test: ell(0.5, 0.5, 0.5, 0.5) },
+    // 공룡 몸통: 모서리가 둥근 통통한 모양 (타원보다 넓어서 미로가 커진다)
+    { id: 'dinobody', name: '공룡', group: 'part', aspect: 1.15, test: (u, v) => Math.abs(2 * u - 1) ** 2.6 + Math.abs(2 * v - 1) ** 2.6 <= 1 },
     { id: 'disc', name: '원반', group: 'part', aspect: 2.3, test: ell(0.5, 0.5, 0.5, 0.5) }
   );
 
@@ -469,8 +471,8 @@
     const zones = opts.zones ? opts.zones(box, cell) : [];
     m.zones = zones;
 
-    // 입구·출구 표시: 벽에서 바깥쪽으로  화살표 → IN/OUT 글자 → 캐릭터 그림  순서로 놓는다
-    const E = Math.max(6.5, Math.min(9.5, cell * 0.7));
+    // 입구·출구 표시: 벽에서 바깥쪽으로  화살표 → 큼직한 캐릭터 그림  순서로 놓고, IN/OUT 글자는 그림 위(또는 아래)에 붙인다
+    const E = 19; // 캐릭터 그림 지름(mm). 이야기를 알아보기 쉽게 크게
     m.markSize = E;
     const geo = (w, label) => {
       const wl = m.walls[w], c = m.cells[wl.a];
@@ -480,10 +482,10 @@
       nx /= len; ny /= len;
       if ((wl.mid[0] - c.x) * nx + (wl.mid[1] - c.y) * ny < 0) { nx = -nx; ny = -ny; }
       const at = (d) => [wl.mid[0] + nx * d, wl.mid[1] + ny * d];
-      const tw = label === 'IN' ? 4.6 : 8.4; // 글자 너비(mm)
-      const ht = Math.abs(nx) * (tw / 2) + Math.abs(ny) * 1.9; // 바깥 방향으로 글자가 차지하는 절반 길이
-      const dT = 6.3 + 0.9 + ht;
-      return { label, n: [nx, ny], near: at(1.3), far: at(6.3), text: at(dT), textR: Math.max(ht, 2.2), emoji: at(dT + ht + 0.7 + E / 2) };
+      const emoji = at(6.3 + 0.8 + E / 2);
+      // 글자는 미로에서 먼 쪽에: 표시가 미로 아래에 있으면 그림 아래, 아니면 그림 위
+      const text = [emoji[0], emoji[1] + (ny > 0.5 ? 1 : -1) * (E / 2 + 2.7)];
+      return { label, n: [nx, ny], near: at(1.3), far: at(6.3), text, textR: 4.2, emoji };
     };
     const geos = new Map(outer.map((w) => [w, geo(w, 'OUT')]));
     const inZone = (p, r) => zones.some((z) => p[0] > z.x0 - r && p[0] < z.x1 + r && p[1] > z.y0 - r && p[1] < z.y1 + r);
@@ -491,21 +493,28 @@
       const g2 = geos.get(w);
       return !inZone(g2.emoji, E / 2) && !inZone(g2.text, g2.textR) && !inZone(g2.far, 1.5);
     };
-    // 표시가 미로의 다른 부분과 겹치지 않는 자리만 후보로
-    const roomy = (w) => {
+    // 표시가 미로의 다른 부분을 얼마나 침범하는가 (0 이면 전혀 겹치지 않음)
+    const overlap = (w) => {
       const g2 = geos.get(w);
+      let worst = 0;
       for (const c of m.cells) {
-        if (Math.hypot(c.x - g2.emoji[0], c.y - g2.emoji[1]) < E / 2 + c.rad * 0.75) return false;
-        if (Math.hypot(c.x - g2.text[0], c.y - g2.text[1]) < g2.textR + c.rad * 0.75) return false;
+        worst = Math.max(worst, E / 2 + c.rad * 0.75 - Math.hypot(c.x - g2.emoji[0], c.y - g2.emoji[1]));
+        worst = Math.max(worst, g2.textR + c.rad * 0.75 - Math.hypot(c.x - g2.text[0], c.y - g2.text[1]));
       }
-      return true;
+      return worst;
     };
     const enough = (list) => new Set(list.map((w) => m.walls[w].a)).size >= 2;
     const freeList = outer.filter(free);
-    let cand = freeList.filter(roomy);
-    m.tier = 0; // 0: 겹침 없음, 1: 꾸밈만 피함, 2: 자리가 없어 아무 데나
-    if (!enough(cand)) { cand = freeList; m.tier = 1; }
-    if (!enough(cand)) { cand = outer; m.tier = 2; }
+    const pool = enough(freeList) ? freeList : outer;
+    const scored = pool.map((w) => ({ w, o: overlap(w) })).sort((p1, p2) => p1.o - p2.o);
+    let cand = scored.filter((k) => k.o <= 0).map((k) => k.w);
+    m.tier = pool === freeList ? 0 : 2; // 0: 겹침 없음, 1: 미로와 조금 겹침, 2: 꾸밈 그림을 피하지 못함
+    if (!enough(cand)) {
+      // 완전히 빈 자리가 모자라면 가장 덜 겹치는 자리들 중에서 고른다
+      if (m.tier === 0) m.tier = 1;
+      let take = Math.max(6, Math.ceil(scored.length * 0.15));
+      do { cand = scored.slice(0, take).map((k) => k.w); take += 4; } while (!enough(cand) && take < scored.length + 4);
+    }
     const candCell = new Uint8Array(N);
     for (const w of cand) candCell[m.walls[w].a] = 1;
 
@@ -530,7 +539,7 @@
       const mine = cand.filter((w) => m.walls[w].a === cellIdx);
       const far = avoid ? mine.filter((w) => {
         const p = geos.get(w).emoji;
-        return Math.hypot(p[0] - avoid[0], p[1] - avoid[1]) >= E + 12;
+        return Math.hypot(p[0] - avoid[0], p[1] - avoid[1]) >= E + 8;
       }) : mine;
       const list = far.length ? far : mine;
       return list[(rnd() * list.length) | 0];

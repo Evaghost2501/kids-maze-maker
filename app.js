@@ -4,22 +4,38 @@
   const { FRAMES } = MazeDecor;
 
   const STORIES = [
-    { id: 'rabbit', from: '🐰', to: '🥕', goal: '토끼가 당근을 찾을 수 있게' },
-    { id: 'mouse', from: '🐭', to: '🧀', goal: '생쥐가 치즈를 찾을 수 있게' },
-    { id: 'bee', from: '🐝', to: '🌻', goal: '꿀벌이 꽃을 찾아갈 수 있게' },
-    { id: 'rocket', from: '🚀', to: '🌙', goal: '로켓이 달나라에 도착하게' },
-    { id: 'dog', from: '🐶', to: '🦴', goal: '강아지가 뼈다귀를 찾을 수 있게' },
-    { id: 'monkey', from: '🐵', to: '🍌', goal: '원숭이가 바나나를 찾을 수 있게' },
-    { id: 'ship', from: '⛵', to: '🏝️', goal: '배가 보물섬에 도착하게' },
-    { id: 'penguin', from: '🐧', to: '🐟', goal: '펭귄이 물고기를 찾을 수 있게' },
-    { id: 'dino', from: '🦖', to: '🥚', goal: '공룡이 알을 찾을 수 있게' },
-    { id: 'car', from: '🚗', to: '🏠', goal: '자동차가 집에 돌아가게' },
-    { id: 'princess', from: '👸', to: '🏰', goal: '공주님이 성에 돌아가게' },
-    { id: 'squirrel', from: '🐿️', to: '🌰', goal: '다람쥐가 도토리를 찾을 수 있게' },
-    { id: 'astronaut', from: '🧑‍🚀', to: '🪐', goal: '우주 비행사가 행성에 도착하게' },
-    { id: 'alien', from: '👽', to: '🛸', goal: '외계인이 우주선을 찾을 수 있게' },
-    { id: 'bronto', from: '🦕', to: '🌿', goal: '목이 긴 공룡이 나뭇잎을 찾을 수 있게' },
-    { id: 'scientist', from: '🧑‍🔬', to: '🧪', goal: '과학자가 실험 도구를 찾을 수 있게' },
+    { id: 'rabbit', from: '🐰', to: '🥕', goal: '토끼가 당근을 찾을 수 있게',
+      tale: '배고픈 토끼가 밭에서 제일 크고 달콤한 당근을 발견했어요. 그런데 밭으로 가는 길이 꼬불꼬불 미로예요! 토끼가 길을 잃지 않게 데려다주세요.' },
+    { id: 'mouse', from: '🐭', to: '🧀', goal: '생쥐가 치즈를 찾을 수 있게',
+      tale: '꼬마 생쥐가 고소한 치즈 냄새를 맡았어요. 킁킁, 냄새는 미로 건너편에서 나요. 고양이가 깨기 전에 치즈까지 가는 길을 찾아 주세요.' },
+    { id: 'bee', from: '🐝', to: '🌻', goal: '꿀벌이 꽃을 찾아갈 수 있게',
+      tale: '꿀벌이 꿀을 모으러 나왔어요. 저 멀리 활짝 핀 해바라기가 보이는데, 가는 길이 복잡해요. 꿀벌이 꽃에 닿을 수 있게 길을 그려 주세요.' },
+    { id: 'rocket', from: '🚀', to: '🌙', goal: '로켓이 달나라에 도착하게',
+      tale: '로켓이 달나라로 출발해요. 3, 2, 1, 발사! 우주에는 길이 여러 갈래라서 헷갈려요. 달까지 가는 단 하나의 길을 찾아 주세요.' },
+    { id: 'dog', from: '🐶', to: '🦴', goal: '강아지가 뼈다귀를 찾을 수 있게',
+      tale: '강아지가 마당에 묻어 둔 뼈다귀를 찾고 있어요. 어디에 묻었는지 깜빡했대요! 미로를 지나 뼈다귀가 있는 곳까지 데려다주세요.' },
+    { id: 'monkey', from: '🐵', to: '🍌', goal: '원숭이가 바나나를 찾을 수 있게',
+      tale: '장난꾸러기 원숭이가 바나나를 먹고 싶어 해요. 바나나는 정글 미로 끝에 있어요. 원숭이가 헤매지 않도록 길을 알려 주세요.' },
+    { id: 'ship', from: '⛵', to: '🏝️', goal: '배가 보물섬에 도착하게',
+      tale: '돛단배가 보물섬을 향해 바다로 나갔어요. 파도 사이로 난 뱃길은 하나뿐이에요. 배가 보물섬에 무사히 닿도록 길을 찾아 주세요.' },
+    { id: 'penguin', from: '🐧', to: '🐟', goal: '펭귄이 물고기를 찾을 수 있게',
+      tale: '펭귄이 얼음 나라에서 물고기를 잡으러 가요. 얼음 길은 미끌미끌하고 갈림길도 많아요. 펭귄이 물고기를 만날 수 있게 도와주세요.' },
+    { id: 'dino', from: '🦖', to: '🥚', goal: '공룡이 알을 찾을 수 있게',
+      tale: '엄마 공룡이 소중한 알을 찾고 있어요. 알은 미로 건너편 둥지에 있어요. 알이 깨어나기 전에 엄마 공룡을 둥지까지 데려다주세요.' },
+    { id: 'car', from: '🚗', to: '🏠', goal: '자동차가 집에 돌아가게',
+      tale: '하루 종일 달린 자동차가 이제 집에 가고 싶어요. 그런데 골목길이 미로처럼 얽혀 있어요. 자동차가 집에 도착하도록 길을 찾아 주세요.' },
+    { id: 'princess', from: '👸', to: '🏰', goal: '공주님이 성에 돌아가게',
+      tale: '공주님이 숲으로 산책을 나왔다가 길을 잃었어요. 해가 지기 전에 성으로 돌아가야 해요. 성까지 가는 길을 찾아 주세요.' },
+    { id: 'squirrel', from: '🐿️', to: '🌰', goal: '다람쥐가 도토리를 찾을 수 있게',
+      tale: '다람쥐가 겨울에 먹을 도토리를 숲속에 숨겨 두었어요. 그런데 어디에 두었는지 깜빡했대요! 도토리가 있는 곳까지 데려다주세요.' },
+    { id: 'astronaut', from: '🧑‍🚀', to: '🪐', goal: '우주 비행사가 행성에 도착하게',
+      tale: '우주 비행사가 새로운 행성을 탐험하러 떠나요. 별들 사이로 난 길은 하나뿐이에요. 우주 비행사가 행성에 착륙하도록 도와주세요.' },
+    { id: 'alien', from: '👽', to: '🛸', goal: '외계인이 우주선을 찾을 수 있게',
+      tale: '꼬마 외계인이 지구 구경을 하다가 우주선을 잃어버렸어요. 집에 돌아가려면 우주선을 찾아야 해요. 우주선까지 가는 길을 알려 주세요.' },
+    { id: 'bronto', from: '🦕', to: '🌿', goal: '목이 긴 공룡이 나뭇잎을 찾을 수 있게',
+      tale: '목이 긴 공룡이 맛있는 나뭇잎을 먹고 싶어 해요. 나뭇잎이 가득한 숲은 미로 건너편에 있어요. 공룡이 숲에 닿게 길을 찾아 주세요.' },
+    { id: 'scientist', from: '🧑‍🔬', to: '🧪', goal: '과학자가 실험 도구를 찾을 수 있게',
+      tale: '과학자가 중요한 실험을 하려는데 실험 도구가 보이지 않아요. 도구는 실험실 미로 끝에 있대요. 과학자를 도구가 있는 곳으로 데려다주세요.' },
   ];
 
   // 모티브: 어떤 모양/꾸밈을 고를지 묶어 놓은 것
@@ -94,22 +110,22 @@
   // ---------- SVG 그리기 ----------
   const f = (n) => +n.toFixed(2);
   const lineD = (pts) => 'M' + pts.map((p) => f(p[0]) + ' ' + f(p[1])).join('L');
-  const STAGE_W = 186, STAGE_H = 220; // mm, 한 장에서 미로가 쓸 수 있는 자리
+  const STAGE_W = 190, STAGE_H = 222; // mm, 한 장에서 미로가 쓸 수 있는 자리
   const LABEL_FONT = 'font-family="Arial, Helvetica, sans-serif" font-weight="700"';
 
-  // IN / OUT 표시: 화살표 + 글자 + 이야기 캐릭터
+  // IN / OUT 표시: 화살표 + 큼직한 이야기 캐릭터 + 글자
   function markSVG(m, g, emoji, fill) {
     const E = m.markSize;
     const near = place(m, g.near), far = place(m, g.far), text = place(m, g.text), em = place(m, g.emoji);
     const [tail, head] = g.label === 'IN' ? [far, near] : [near, far];
     const dx = head[0] - tail[0], dy = head[1] - tail[1], len = Math.hypot(dx, dy) || 1;
     const ux = dx / len, uy = dy / len;
-    const bx = head[0] - ux * 2.6, by = head[1] - uy * 2.6; // 화살촉 밑변
-    return `<path d="M${f(tail[0])} ${f(tail[1])}L${f(bx)} ${f(by)}" fill="none" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>` +
-      `<path d="M${f(head[0])} ${f(head[1])}L${f(bx - uy * 1.7)} ${f(by + ux * 1.7)}L${f(bx + uy * 1.7)} ${f(by - ux * 1.7)}Z" fill="#111"/>` +
-      `<text x="${f(text[0])}" y="${f(text[1])}" font-size="3.9" ${LABEL_FONT} fill="#111" text-anchor="middle" dominant-baseline="central">${g.label}</text>` +
+    const bx = head[0] - ux * 2.8, by = head[1] - uy * 2.8; // 화살촉 밑변
+    return `<path d="M${f(tail[0])} ${f(tail[1])}L${f(bx)} ${f(by)}" fill="none" stroke="#111" stroke-width="1.3" stroke-linecap="round"/>` +
+      `<path d="M${f(head[0])} ${f(head[1])}L${f(bx - uy * 1.9)} ${f(by + ux * 1.9)}L${f(bx + uy * 1.9)} ${f(by - ux * 1.9)}Z" fill="#111"/>` +
       `<circle cx="${f(em[0])}" cy="${f(em[1])}" r="${f(E / 2)}" fill="${fill}"/>` +
-      `<text x="${f(em[0])}" y="${f(em[1])}" font-size="${f(E * 0.7)}" text-anchor="middle" dominant-baseline="central">${emoji}</text>`;
+      `<text x="${f(em[0])}" y="${f(em[1])}" font-size="${f(E * 0.66)}" text-anchor="middle" dominant-baseline="central">${emoji}</text>` +
+      `<text x="${f(text[0])}" y="${f(text[1])}" font-size="4.4" ${LABEL_FONT} fill="#111" text-anchor="middle" dominant-baseline="central">${g.label}</text>`;
   }
 
   function mazeSVG(it, opts, kid) {
@@ -125,7 +141,7 @@
     for (const g of [m.marks.in, m.marks.out]) {
       const em = place(m, g.emoji), tx = place(m, g.text);
       grow(em[0], em[1], E / 2 + 0.5);
-      grow(tx[0], tx[1], 4.8);
+      grow(tx[0], tx[1], 5);
     }
 
     // 꾸밈 그림 (미로 뒤에 깔고, 미로 자리는 흰색으로 덮는다)
@@ -222,8 +238,9 @@
       <section class="page">
         <header>
           <h2>${esc(titleOf(it.story, kid))}</h2>
-          <div class="names"><div class="tip">${
-            letterCells(it.maze, kid).length ? `가는 길에 ${kid.letters.map((ch) => `<b>${esc(ch)}</b>`).join(' → ')} 글자를 차례로 만나면 맞는 길!` : ''}</div><div>이름 <span>${kid ? esc(kid.full) : '&nbsp;'}</span></div><div>날짜 <span>&nbsp;</span></div></div>
+          <p class="tale">${esc(it.story.tale)}${
+            letterCells(it.maze, kid).length ? ` <span class="tip">가는 길에 ${kid.letters.map((ch) => `<b>${esc(ch)}</b>`).join(' → ')} 글자를 차례로 만나면 맞는 길이에요.</span>` : ''}</p>
+          <div class="names"><div>이름 <span>${kid ? esc(kid.full) : '&nbsp;'}</span></div><div>날짜 <span>&nbsp;</span></div></div>
         </header>
         <div class="stage">${mazeSVG(it, { fixed: true }, kid)}</div>
         <footer>

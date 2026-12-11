@@ -39,29 +39,226 @@
     [80, 'Hg', '수은'], [82, 'Pb', '납'], [92, 'U', '우라늄'],
   ];
 
-  // ---------- 공룡 공통 부품 (몸통은 타원 미로, 머리는 오른쪽) ----------
+  // ---------- 공룡: 큰 몸통(미로)에 작은 부품을 붙여 조립한다 ----------
+  // 미로가 주인공이 되도록 머리·꼬리·다리는 작게, 몸통은 종이 폭을 거의 다 쓴다.
   const POLY = ['square', 'hex', 'tri'];
-  const LEG = 18;
-  function dinoTail(b, len) {
-    const { x0, cy, w, h } = b;
-    return path(T`M${x0 + 0.3 * w} ${cy - 0.32 * h}Q${x0 - 0.05 * w} ${cy - 0.25 * h} ${x0 - len} ${cy + 0.3 * h}Q${x0 + 0.05 * w} ${cy + 0.44 * h} ${x0 + 0.3 * w} ${cy + 0.4 * h}Z`);
+  const BP = 2.6; // 몸통 곡선의 지수 (maze.js 의 dinobody 와 같아야 한다)
+  // 몸통 테두리 위의 점. deg: 0=오른쪽(머리 쪽), 90=아래, 180=왼쪽(꼬리 쪽), 270=위. inset 만큼 안쪽으로
+  function bodyPoint(b, deg, inset) {
+    const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t), e = 2 / BP;
+    const k = 1 - ((inset || 0) * 2) / Math.min(b.w, b.h);
+    return [b.cx + (b.w / 2) * Math.sign(c) * Math.abs(c) ** e * k, b.cy + (b.h / 2) * Math.sign(s) * Math.abs(s) ** e * k];
   }
-  function dinoLegs(b) {
-    const { cx, cy, y1, w, h } = b;
-    return [cx - 0.24 * w, cx + 0.2 * w].map((lx) =>
-      box(lx - 0.08 * w, cy + 0.2 * h, 0.16 * w, 0.3 * h + LEG, 5) +
-      path(T`M${lx - 0.03 * w} ${y1 + LEG}v-4M${lx + 0.03 * w} ${y1 + LEG}v-4`, NONE)).join('');
+  function bodyNormal(b, deg) {
+    const [x, y] = bodyPoint(b, deg);
+    const ux = (x - b.cx) / (b.w / 2), uy = (y - b.cy) / (b.h / 2);
+    const nx = (Math.sign(ux) * Math.abs(ux) ** (BP - 1)) / b.w, ny = (Math.sign(uy) * Math.abs(uy) ** (BP - 1)) / b.h;
+    const l = Math.hypot(nx, ny) || 1;
+    return [nx / l, ny / l];
   }
-  const dinoZones = (b, tail) => [
-    zone(b.x0 - tail - 3, b.cy - 0.36 * b.h, b.x0 + 0.12 * b.w, b.cy + 0.46 * b.h),
-    zone(b.cx - 0.35 * b.w, b.y1 - 0.14 * b.h, b.cx - 0.13 * b.w, b.y1 + LEG + 3),
-    zone(b.cx + 0.09 * b.w, b.y1 - 0.14 * b.h, b.cx + 0.31 * b.w, b.y1 + LEG + 3),
+
+  // 머리 모양. (hx, hy)=머리 중심, s=크기. ext=[x0,y0,x1,y1] 는 머리가 차지하는 범위(s 단위)
+  const eye = (x, y, r) => circle(x, y, r, INK);
+  const teeth = (x, y, count, s) => path(T`M${x} ${y}` + 'l1.8 3l1.8 -3'.repeat(count).replace(/([\d.]+)/g, (v) => n(v * s)), NONE);
+  const HEADS = {
+    round: (hx, hy, s) => ({
+      ext: [-13, -9, 13, 9],
+      svg: ellipse(hx, hy, 13 * s, 9 * s) + eye(hx + 4 * s, hy - 3 * s, 1.5 * s) + path(T`M${hx + 4 * s} ${hy + 3.5 * s}q${4 * s} ${1.5 * s} ${7 * s} ${-2 * s}`, NONE),
+    }),
+    box: (hx, hy, s) => ({
+      ext: [-17, -11, 19, 11],
+      svg: box(hx - 17 * s, hy - 11 * s, 36 * s, 22 * s, 8 * s) + path(T`M${hx - 3 * s} ${hy + 3 * s}H${hx + 19 * s}`, NONE) +
+        teeth(hx - 1 * s, hy + 3 * s, 5, s) + eye(hx - 4 * s, hy - 4 * s, 1.9 * s) + eye(hx + 14 * s, hy - 6 * s, 0.9 * s),
+    }),
+    long: (hx, hy, s) => ({
+      ext: [-12, -7, 28, 7],
+      svg: box(hx - 12 * s, hy - 7 * s, 40 * s, 14 * s, 6 * s) + path(T`M${hx} ${hy + 2 * s}H${hx + 28 * s}`, NONE) +
+        teeth(hx + 2 * s, hy + 2 * s, 6, s * 0.9) + eye(hx - 4 * s, hy - 2.5 * s, 1.6 * s) + eye(hx + 24 * s, hy - 3.5 * s, 0.8 * s),
+    }),
+    bill: (hx, hy, s) => ({
+      ext: [-12, -9, 21, 9],
+      svg: box(hx + 5 * s, hy - 1.5 * s, 16 * s, 7.5 * s, 3.7 * s) + ellipse(hx, hy, 12 * s, 9 * s) + eye(hx + 3 * s, hy - 3 * s, 1.5 * s),
+    }),
+    beak: (hx, hy, s) => ({
+      ext: [-13, -10, 20, 10],
+      svg: path(T`M${hx + 8 * s} ${hy - 6 * s}Q${hx + 22 * s} ${hy - 1 * s} ${hx + 16 * s} ${hy + 9 * s}L${hx + 6 * s} ${hy + 7 * s}Z`) +
+        ellipse(hx, hy, 13 * s, 10 * s) + eye(hx + 4 * s, hy - 3 * s, 1.6 * s),
+    }),
+  };
+  // 머리 장식. back=머리 뒤에, front=머리 앞에 그린다
+  const DECOS = {
+    frill: (hx, hy, s) => ({ ext: [-23, -18, 7, 12], back: circle(hx - 8 * s, hy - 3 * s, 15 * s) }),
+    horns3: (hx, hy, s) => ({
+      ext: [-23, -25, 18, 12],
+      back: circle(hx - 8 * s, hy - 3 * s, 15 * s),
+      front: path(T`M${hx} ${hy - 7 * s}L${hx + 12 * s} ${hy - 25 * s}L${hx + 7 * s} ${hy - 6 * s}Z`) +
+        path(T`M${hx + 12 * s} ${hy - 5 * s}L${hx + 18 * s} ${hy - 14 * s}L${hx + 17 * s} ${hy - 2 * s}Z`),
+    }),
+    spikefrill: (hx, hy, s) => {
+      let back = '';
+      for (let i = 0; i < 5; i++) {
+        const a = Math.PI * (1.02 + i * 0.13), fx = hx - 8 * s, fy = hy - 3 * s;
+        const q = (r, da) => n(fx + r * s * Math.cos(a + da)) + ' ' + n(fy + r * s * Math.sin(a + da));
+        back += path(`M${q(13, -0.16)}L${q(27, 0)}L${q(13, 0.16)}Z`);
+      }
+      return {
+        ext: [-36, -31, 19, 12],
+        back: back + circle(hx - 8 * s, hy - 3 * s, 15 * s),
+        front: path(T`M${hx + 9 * s} ${hy - 6 * s}L${hx + 17 * s} ${hy - 26 * s}L${hx + 16 * s} ${hy - 3 * s}Z`),
+      };
+    },
+    horns2: (hx, hy, s) => ({
+      ext: [-12, -20, 4, 0],
+      back: path(T`M${hx - 10 * s} ${hy - 9 * s}L${hx - 8 * s} ${hy - 20 * s}L${hx - 3 * s} ${hy - 9 * s}Z`) + path(T`M${hx - 4 * s} ${hy - 9 * s}L${hx - 1 * s} ${hy - 19 * s}L${hx + 3 * s} ${hy - 9 * s}Z`),
+    }),
+    brow: (hx, hy, s) => ({ ext: [-10, -16, 6, 0], back: path(T`M${hx - 9 * s} ${hy - 9 * s}Q${hx - 5 * s} ${hy - 18 * s} ${hx - 1 * s} ${hy - 9 * s}Z`) + path(T`M${hx - 2 * s} ${hy - 9 * s}Q${hx + 1 * s} ${hy - 15 * s} ${hx + 5 * s} ${hy - 9 * s}Z`) }),
+    twincrest: (hx, hy, s) => ({
+      ext: [-12, -19, 18, 0],
+      back: path(T`M${hx - 11 * s} ${hy - 5 * s}Q${hx - 2 * s} ${hy - 24 * s} ${hx + 12 * s} ${hy - 5 * s}Z`) + path(T`M${hx - 5 * s} ${hy - 5 * s}Q${hx + 5 * s} ${hy - 21 * s} ${hx + 17 * s} ${hy - 5 * s}Z`),
+    }),
+    tube: (hx, hy, s) => ({ ext: [-32, -22, 0, 0], back: path(T`M${hx - 2 * s} ${hy - 7 * s}Q${hx - 14 * s} ${hy - 17 * s} ${hx - 31 * s} ${hy - 21 * s}L${hx - 32 * s} ${hy - 15 * s}Q${hx - 16 * s} ${hy - 10 * s} ${hx - 9 * s} ${hy - 1 * s}Z`) }),
+    helmet: (hx, hy, s) => ({ ext: [-12, -19, 10, 0], back: path(T`M${hx - 11 * s} ${hy - 3 * s}A${11 * s} ${13 * s} 0 0 1 ${hx + 9 * s} ${hy - 5 * s}Z`) }),
+    dome: (hx, hy, s) => ({
+      ext: [-16, -18, 10, 4],
+      back: path(T`M${hx - 11 * s} ${hy - 4 * s}Q${hx - 3 * s} ${hy - 24 * s} ${hx + 9 * s} ${hy - 5 * s}Z`),
+      front: circle(hx - 13 * s, hy - 3 * s, 1.6 * s) + circle(hx - 13.5 * s, hy + 1.5 * s, 1.6 * s) + circle(hx - 11 * s, hy - 7 * s, 1.6 * s),
+    }),
+    topknot: (hx, hy, s) => ({ ext: [-6, -20, 12, 0], back: path(T`M${hx - 5 * s} ${hy - 7 * s}Q${hx + 3 * s} ${hy - 25 * s} ${hx + 11 * s} ${hy - 6 * s}Z`) }),
+    earhorns: (hx, hy, s) => ({ ext: [-18, -14, 0, 8], back: path(T`M${hx - 9 * s} ${hy - 6 * s}L${hx - 18 * s} ${hy - 13 * s}L${hx - 12 * s} ${hy - 2 * s}Z`) + path(T`M${hx - 11 * s} ${hy + 3 * s}L${hx - 18 * s} ${hy + 7 * s}L${hx - 9 * s} ${hy + 7 * s}Z`) }),
+    backcrest: (hx, hy, s) => ({ ext: [-34, -16, 0, 0], back: path(T`M${hx - 4 * s} ${hy - 6 * s}L${hx - 34 * s} ${hy - 15 * s}L${hx - 10 * s} ${hy}Z`) }),
+  };
+
+  const LEG = 12;
+  function buildDino(b, sp) {
+    const { x0, y0, x1, y1, w, h, cx } = b;
+    const zones = [];
+    let svg = '';
+    const add = (part, zx0, zy0, zx1, zy1) => { svg += part; if (zx0 !== undefined) zones.push(zone(zx0 - 1.5, zy0 - 1.5, zx1 + 1.5, zy1 + 1.5)); };
+    const HEAD_MAX = x1 + 32, TAIL_MIN = x0 - 19; // 종이 폭을 넘지 않도록
+
+    // 꼬리
+    const tl = sp.tail || {};
+    const ta = bodyPoint(b, tl.at || 172, 9), tw = tl.w || 12;
+    const extra = tl.deco === 'club' ? 7 : tl.deco === 'spikes' ? 4 : 0;
+    const tx = Math.max(TAIL_MIN + extra, x0 + (tl.dx || -18)), ty = ta[1] + (tl.dy || 0);
+    const mx = (ta[0] + tx) / 2 - 2;
+    add(path(T`M${ta[0]} ${ta[1] - tw}Q${mx} ${(ta[1] - tw + ty) / 2 - 3} ${tx} ${ty}Q${mx} ${(ta[1] + tw + ty) / 2 + 3} ${ta[0]} ${ta[1] + tw}Z`),
+      tx, Math.min(ta[1] - tw, ty), x0 + 3, Math.max(ta[1] + tw, ty));
+    if (tl.deco === 'spikes') add(path(T`M${tx + 3} ${ty - 2}l-6 -9l8 5ZM${tx + 10} ${ty - 4}l-5 -10l8 6ZM${tx + 4} ${ty + 2}l-7 7l9 -3Z`), tx - 4, ty - 14, tx + 14, ty + 10);
+    if (tl.deco === 'club') add(circle(tx, ty, 6.5) + circle(tx - 2, ty - 1.5, 1.2) + circle(tx + 2, ty + 2, 1.2), tx - 6.5, ty - 6.5, tx + 6.5, ty + 6.5);
+    if (tl.deco === 'fan') add(path(T`M${tx + 5} ${ty - 2}l-9 -7M${tx + 3} ${ty}l-9 -2M${tx + 4} ${ty + 2}l-8 5M${tx + 9} ${ty - 3}l-7 -8`, NONE), tx - 6, ty - 11, tx + 9, ty + 8);
+
+    // 다리
+    const toes = (lx, by) => path(T`M${lx - 3} ${by}v-3.5M${lx + 3} ${by}v-3.5`, NONE);
+    if (sp.legs === 'flippers') {
+      for (const [lx, rot] of [[cx - 0.24 * w, 28], [cx + 0.2 * w, -24]]) {
+        add(T`<ellipse cx="${lx}" cy="${y1 + 3}" rx="8" ry="17" transform="rotate(${rot} ${lx} ${y1 - 6})"/>`, lx - 13, y1 - 2, lx + 13, y1 + 20);
+      }
+    } else {
+      const two = sp.legs === 'two' || sp.legs === 'wings';
+      const lw = (two ? 0.13 : 0.12) * w, len = sp.legs === 'wings' ? 8 : two ? 14 : LEG;
+      for (const lx of two ? [cx - 0.2 * w, cx + 0.02 * w] : [cx - 0.26 * w, cx + 0.23 * w]) {
+        if (two) add(box(lx - lw / 2, y1 + len - 6, lw + 7, 6, 3), lx - lw / 2, y1, lx + lw / 2 + 7, y1 + len);
+        add(box(lx - lw / 2, y1 - 0.2 * h, lw, 0.2 * h + len, 4) + toes(two ? lx + lw / 2 + 2 : lx, y1 + len), lx - lw / 2, y1 - 1, lx + lw / 2, y1 + len);
+      }
+    }
+    if (sp.legs === 'wings') {
+      const wa = bodyPoint(b, 215, 8), wb = bodyPoint(b, 300, 8), tipx = cx - 0.12 * w, tipy = y0 - 44;
+      add(path(T`M${wa[0]} ${wa[1]}Q${wa[0] - 4} ${tipy + 8} ${tipx} ${tipy}Q${wb[0] + 2} ${y0 - 16} ${wb[0]} ${wb[1]}Z`) +
+        path(T`M${tipx} ${tipy}L${(wa[0] + wb[0]) / 2} ${y0 + 2}`, NONE), wa[0] - 4, tipy, wb[0] + 2, y0 + 2);
+    }
+
+    // 등 장식
+    const bk = sp.back;
+    if (bk && bk.type === 'sail') {
+      const p1 = bodyPoint(b, 214, 7), p2 = bodyPoint(b, 326, 7), top = y0 - bk.h;
+      const cy2 = 2 * top - (p1[1] + p2[1]) / 2, cx2 = (p1[0] + p2[0]) / 2;
+      let ribs = '';
+      for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+        const qx = (1 - t) * (1 - t) * p1[0] + 2 * t * (1 - t) * cx2 + t * t * p2[0];
+        const qy = (1 - t) * (1 - t) * p1[1] + 2 * t * (1 - t) * cy2 + t * t * p2[1];
+        ribs += T`M${qx} ${qy}V${y0 + 3}`;
+      }
+      add(path(T`M${p1[0]} ${p1[1]}Q${cx2} ${cy2} ${p2[0]} ${p2[1]}Z`) + path(ribs, NONE), p1[0], top, p2[0], y0 + 2);
+    } else if (bk) {
+      const box2 = [Infinity, Infinity, -Infinity, -Infinity];
+      let s2 = '';
+      for (let i = 0; i < bk.n; i++) {
+        const deg = bk.from + ((bk.to - bk.from) * i) / (bk.n - 1);
+        const [px, py] = bodyPoint(b, deg), [nx, ny] = bodyNormal(b, deg);
+        const grow = (x, y) => { box2[0] = Math.min(box2[0], x); box2[1] = Math.min(box2[1], y); box2[2] = Math.max(box2[2], x); box2[3] = Math.max(box2[3], y); };
+        if (bk.type === 'knobs') { s2 += circle(px, py, 3.8); grow(px - 3.8, py - 3.8); grow(px + 3.8, py + 3.8); continue; }
+        // 'mix' 는 앞쪽(머리 쪽) 절반은 골판, 뒤쪽 절반은 가시
+        const spike = bk.type === 'spikes' || (bk.type === 'mix' && i < bk.n / 2);
+        const tall = spike ? bk.h : bk.h * (0.65 + 0.35 * Math.sin((Math.PI * (i + 0.5)) / bk.n)), half = spike ? 3.2 : bk.half || 7;
+        const q = (dn, dt) => { const x = px + nx * dn - ny * dt, y = py + ny * dn + nx * dt; if (dn > 0) grow(x, y); return n(x) + ' ' + n(y); };
+        s2 += path(`M${q(-8, -half)}L${q(1.5, -half)}L${q(tall, 0)}L${q(1.5, half)}L${q(-8, half)}Z`);
+      }
+      add(s2, box2[0], box2[1], box2[2], box2[3] + 2);
+    }
+
+    // 목과 머리
+    const hd = sp.head, s = hd.s || 1;
+    const head0 = HEADS[hd.type](0, 0, s);
+    const deco0 = hd.deco ? DECOS[hd.deco](0, 0, s) : null;
+    const anchor = bodyPoint(b, hd.at);
+    let hx = anchor[0] + (hd.dx || 0), hy = anchor[1] + (hd.dy || 0);
+    hx = Math.max(hx, anchor[0] - head0.ext[0] * s * 0.75); // 머리가 몸통(미로)에 가려지지 않게 바깥으로
+    hx = Math.min(hx, HEAD_MAX - head0.ext[2] * s);
+    if (sp.neck) {
+      const a = bodyPoint(b, hd.at, 10);
+      const dx = hx - a[0], dy = hy - a[1], l = Math.hypot(dx, dy) || 1, px = -dy / l, py = dx / l;
+      const wa = sp.neck.wa, wh = sp.neck.wh;
+      add(path(T`M${a[0] + px * wa} ${a[1] + py * wa}L${hx + px * wh} ${hy + py * wh}L${hx - px * wh} ${hy - py * wh}L${a[0] - px * wa} ${a[1] - py * wa}Z`),
+        Math.min(anchor[0], hx) - wh, Math.min(anchor[1], hy) - wh, Math.max(anchor[0], hx) + wh, Math.max(anchor[1], hy) + wh);
+    }
+    const head = HEADS[hd.type](hx, hy, s), deco = hd.deco ? DECOS[hd.deco](hx, hy, s) : null;
+    const ext = deco0 ? [Math.min(head0.ext[0], deco0.ext[0]), Math.min(head0.ext[1], deco0.ext[1]), Math.max(head0.ext[2], deco0.ext[2]), Math.max(head0.ext[3], deco0.ext[3])] : head0.ext;
+    add((deco && deco.back ? deco.back : '') + head.svg + (deco && deco.front ? deco.front : ''),
+      Math.max(hx + ext[0] * s, x1 - 0.2 * w), hy + ext[1] * s, hx + ext[2] * s, hy + ext[3] * s);
+
+    // 앞발
+    if (sp.arm) {
+      const [ax, ay] = bodyPoint(b, sp.arm.at || 28, 3);
+      const thick = 'fill="none" stroke-width="2.4"';
+      if (sp.arm.type === 'claws') add(path(T`M${ax} ${ay}l9 6M${ax + 9} ${ay + 6}q10 -2 13 8M${ax + 9} ${ay + 6}q7 2 8 12M${ax + 9} ${ay + 6}q3 5 1 13`, thick), ax, ay - 2, ax + 23, ay + 20);
+      else if (sp.arm.type === 'thumb') add(path(T`M${ax} ${ay}l11 5l5 -1M${ax + 11} ${ay + 5}l3 5M${ax + 8} ${ay + 3.5}l1 -8`, thick), ax, ay - 6, ax + 17, ay + 11);
+      else add(path(T`M${ax} ${ay}l10 4l4 -2M${ax + 10} ${ay + 4}l2 4`, thick), ax, ay - 2, ax + 15, ay + 9);
+    }
+    return { svg, zones };
+  }
+
+  // 공룡 20종 + 함께 살던 익룡·수장룡 2종
+  const tail = (dx, dy, w, deco) => ({ dx, dy, w, deco });
+  const SPECIES = [
+    ['brachio', '브라키오사우루스', { head: { type: 'round', at: 318, dx: 14, dy: -42, s: 0.85 }, neck: { wa: 13, wh: 5 }, tail: tail(-18, 16, 13), legs: 'four' }],
+    ['diplo', '디플로도쿠스', { head: { type: 'round', at: 335, dx: 20, dy: -20, s: 0.72 }, neck: { wa: 10, wh: 4 }, tail: tail(-19, 34, 9), legs: 'four' }],
+    ['apato', '아파토사우루스', { head: { type: 'round', at: 325, dx: 13, dy: -30, s: 0.9 }, neck: { wa: 15, wh: 6 }, tail: tail(-19, 24, 14), legs: 'four' }],
+    ['stego', '스테고사우루스', { head: { type: 'round', at: 18, dx: 9, dy: 5, s: 0.8 }, back: { type: 'plates', from: 218, to: 322, n: 5, h: 17, half: 8 }, tail: tail(-15, -4, 11, 'spikes'), legs: 'four' }],
+    ['kentro', '켄트로사우루스', { head: { type: 'round', at: 18, dx: 9, dy: 5, s: 0.75 }, back: { type: 'mix', from: 216, to: 324, n: 6, h: 15, half: 6 }, tail: tail(-15, -2, 10, 'spikes'), legs: 'four' }],
+    ['ankylo', '안킬로사우루스', { head: { type: 'round', at: 14, dx: 9, dy: 4, s: 0.82, deco: 'earhorns' }, back: { type: 'knobs', from: 205, to: 335, n: 8 }, tail: tail(-17, 0, 9, 'club'), legs: 'four' }],
+    ['tricera', '트리케라톱스', { head: { type: 'beak', at: 4, dx: 8, dy: 0, s: 0.9, deco: 'horns3' }, tail: tail(-16, 8, 12), legs: 'four' }],
+    ['styraco', '스티라코사우루스', { head: { type: 'beak', at: 6, dx: 9, dy: 2, s: 0.82, deco: 'spikefrill' }, tail: tail(-16, 8, 12), legs: 'four' }],
+    ['trex', '티라노사우루스', { head: { type: 'box', at: 338, dx: 10, dy: -8, s: 1 }, tail: tail(-19, -6, 16), legs: 'two', arm: { type: 'tiny' } }],
+    ['allo', '알로사우루스', { head: { type: 'box', at: 338, dx: 11, dy: -8, s: 0.85, deco: 'brow' }, tail: tail(-19, -4, 14), legs: 'two', arm: { type: 'tiny' } }],
+    ['carno', '카르노타우루스', { head: { type: 'box', at: 340, dx: 11, dy: -7, s: 0.8, deco: 'horns2' }, tail: tail(-19, -5, 14), legs: 'two', arm: { type: 'tiny' } }],
+    ['dilopho', '딜로포사우루스', { head: { type: 'long', at: 338, dx: 6, dy: -10, s: 0.72, deco: 'twincrest' }, tail: tail(-19, -2, 11), legs: 'two', arm: { type: 'tiny' } }],
+    ['veloci', '벨로키랍토르', { head: { type: 'long', at: 340, dx: 6, dy: -9, s: 0.68 }, tail: tail(-16, -8, 8, 'fan'), legs: 'two', arm: { type: 'tiny' } }],
+    ['spino', '스피노사우루스', { head: { type: 'long', at: 350, dx: 4, dy: -4, s: 0.8 }, back: { type: 'sail', h: 24 }, tail: tail(-19, 2, 13), legs: 'two', arm: { type: 'tiny' } }],
+    ['theri', '테리지노사우루스', { head: { type: 'round', at: 325, dx: 12, dy: -24, s: 0.72 }, neck: { wa: 9, wh: 4 }, tail: tail(-17, 4, 12), legs: 'two', arm: { type: 'claws' } }],
+    ['ovi', '오비랍토르', { head: { type: 'beak', at: 330, dx: 10, dy: -16, s: 0.72, deco: 'topknot' }, neck: { wa: 8, wh: 5 }, tail: tail(-16, -4, 10, 'fan'), legs: 'two', arm: { type: 'tiny' } }],
+    ['parasaur', '파라사우롤로푸스', { head: { type: 'bill', at: 340, dx: 10, dy: -10, s: 0.9, deco: 'tube' }, neck: { wa: 11, wh: 7 }, tail: tail(-19, 6, 13), legs: 'four' }],
+    ['corytho', '코리토사우루스', { head: { type: 'bill', at: 340, dx: 10, dy: -10, s: 0.9, deco: 'helmet' }, neck: { wa: 11, wh: 7 }, tail: tail(-19, 6, 13), legs: 'four' }],
+    ['iguano', '이구아노돈', { head: { type: 'bill', at: 345, dx: 9, dy: -6, s: 1 }, tail: tail(-19, 4, 14), legs: 'two', arm: { type: 'thumb' } }],
+    ['pachy', '파키케팔로사우루스', { head: { type: 'round', at: 338, dx: 10, dy: -10, s: 0.9, deco: 'dome' }, neck: { wa: 9, wh: 6 }, tail: tail(-19, 2, 12), legs: 'two', arm: { type: 'tiny' } }],
+    ['ptera', '프테라노돈 (익룡)', { head: { type: 'long', at: 345, dx: 6, dy: -6, s: 0.7, deco: 'backcrest' }, tail: tail(-10, 2, 6), legs: 'wings' }],
+    ['plesio', '플레시오사우루스 (수장룡)', { head: { type: 'round', at: 325, dx: 16, dy: -34, s: 0.7 }, neck: { wa: 10, wh: 4 }, tail: tail(-14, 4, 9), legs: 'flippers' }],
   ];
-  const dino = (id, name, tail, headZone, head) => ({
-    id, name, group: 'dino', shape: 'ellipse', maxW: 104, maxH: 70, styles: POLY, cellScale: 0.6,
-    zones: (b) => [...dinoZones(b, tail), headZone(b), ...(id === 'stego' ? [zone(b.cx - 0.36 * b.w, b.y0 - 26, b.cx + 0.42 * b.w, b.cy - 0.2 * b.h)] : [])],
-    draw: (b) => dinoTail(b, tail) + dinoLegs(b) + head(b),
-  });
+  const DINOS = SPECIES.map(([id, name, sp]) => ({
+    id, name, group: 'dino', shape: 'dinobody', maxW: 134, maxH: 118, styles: POLY, cellScale: 0.85,
+    zones: (b) => buildDino(b, sp).zones,
+    draw: (b) => buildDino(b, sp).svg,
+  }));
 
   const FRAMES = [
     // ---------- 로봇 ----------
@@ -97,58 +294,7 @@
     },
 
     // ---------- 공룡 ----------
-    dino('brachio', '브라키오사우루스', 40,
-      (b) => zone(b.cx + 0.05 * b.w, b.y0 - 72, b.x1 + 40, b.cy + 0.02 * b.h),
-      ({ x1, y0, cx, cy, w, h }) =>
-        path(T`M${cx + 0.12 * w} ${cy - 0.3 * h}L${x1 - 0.02 * w} ${y0 - 50}Q${x1 + 6} ${y0 - 68} ${x1 + 24} ${y0 - 64}Q${x1 + 37} ${y0 - 60} ${x1 + 35} ${y0 - 51}Q${x1 + 31} ${y0 - 42} ${x1 + 14} ${y0 - 44}L${x1 - 0.02 * w} ${cy - 0.02 * h}Z`) +
-        circle(x1 + 21, y0 - 56, 1.7, INK) + path(T`M${x1 + 24} ${y0 - 49}q5 0 8 -3`, NONE)),
-
-    dino('stego', '스테고사우루스', 40,
-      (b) => zone(b.x1 - 0.1 * b.w, b.cy - 0.14 * b.h, b.x1 + 40, b.cy + 0.46 * b.h),
-      (b) => {
-        const { x0, x1, cx, cy, w, h } = b;
-        const a = w / 2, bb = h / 2;
-        let s = '';
-        for (let i = 0; i < 5; i++) {
-          const th = Math.PI * (1.3 + i * 0.115);
-          const px = cx + a * Math.cos(th), py = cy + bb * Math.sin(th);
-          let nx = Math.cos(th) / a, ny = Math.sin(th) / bb;
-          const len = Math.hypot(nx, ny);
-          nx /= len; ny /= len;
-          const tall = 13 + 9 * Math.sin((Math.PI * (i + 0.5)) / 5), half = 8;
-          const q = (dn, dt) => n(px + nx * dn - ny * dt) + ' ' + n(py + ny * dn + nx * dt);
-          s += path(`M${q(-8, -half)}L${q(2, -half)}L${q(tall, 0)}L${q(2, half)}L${q(-8, half)}Z`);
-        }
-        // 꼬리 끝 가시
-        s += path(T`M${x0 - 30} ${cy + 0.17 * h}l-7 -11l9 6ZM${x0 - 22} ${cy + 0.1 * h}l-5 -12l9 7Z`);
-        s += ellipse(x1 + 13, cy + 0.2 * h, 22, 11.5) + circle(x1 + 21, cy + 0.2 * h - 3.5, 1.6, INK) + path(T`M${x1 + 22} ${cy + 0.2 * h + 5}q6 0 9 -3`, NONE);
-        return s;
-      }),
-
-    dino('tricera', '트리케라톱스', 28,
-      (b) => zone(b.x1 - 0.12 * b.w, b.y0 - 12, b.x1 + 52, b.cy + 0.46 * b.h),
-      ({ x1, cx, cy, w, h }) => {
-        const fy = cy - 0.06 * h;
-        let s = circle(x1 - 0.02 * w, fy, 0.4 * h);
-        s += ellipse(x1 + 20, cy + 0.12 * h, 25, 14);
-        s += path(T`M${x1 + 6} ${cy + 0.02 * h}L${x1 + 30} ${cy - 0.5 * h}L${x1 + 20} ${cy + 0.0 * h}Z`);
-        s += path(T`M${x1 + 36} ${cy + 0.02 * h}L${x1 + 48} ${cy - 0.14 * h}L${x1 + 44} ${cy + 0.08 * h}Z`);
-        s += circle(x1 + 22, cy + 0.1 * h, 1.7, INK) + path(T`M${x1 + 30} ${cy + 0.25 * h}q8 0 12 -4`, NONE);
-        return s;
-      }),
-
-    dino('trex', '티라노사우루스', 42,
-      (b) => zone(b.cx + 0.08 * b.w, b.y0 - 28, b.x1 + 46, b.cy + 0.34 * b.h),
-      ({ x1, y0, cx, cy, w, h }) => {
-        const hx = x1 - 0.12 * w, hy = y0 - 22; // 머리 왼쪽 위
-        let s = path(T`M${hx - 2} ${hy + 14}L${hx + 26} ${hy + 26}L${x1 - 0.04 * w} ${cy - 0.02 * h}L${x1 - 0.36 * w} ${cy - 0.3 * h}Z`);
-        s += box(hx, hy, 52, 28, 10);
-        s += path(T`M${hx + 20} ${hy + 19}H${hx + 52}`, NONE) + path(T`M${hx + 24} ${hy + 19}l2 3.4l2 -3.4l2 3.4l2 -3.4l2 3.4l2 -3.4l2 3.4l2 -3.4l2 3.4l2 -3.4l2 3.4l2 -3.4`, NONE);
-        s += circle(hx + 20, hy + 9, 2, INK) + circle(hx + 46, hy + 7, 0.9, INK);
-        // 작은 앞발
-        s += path(T`M${x1 - 0.1 * w} ${cy + 0.05 * h}l16 5l5 -2m-5 2l3 5`, 'fill="none" stroke-width="2.4"');
-        return s;
-      }),
+    ...DINOS,
 
     // ---------- 우주 ----------
     {

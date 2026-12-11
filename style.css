@@ -105,7 +105,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
   width: 210mm;
   height: 297mm;
   flex: none;
-  padding: 12mm;
+  padding: 10mm;
   background: #fff;
   color: #000;
   box-shadow: 0 4px 18px rgba(29, 36, 51, 0.18);
@@ -114,15 +114,18 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
   overflow: hidden;
   zoom: var(--zoom, 1);
 }
-.page header { height: 30mm; flex: none; }
-.page h2 { margin: 0; font-size: 7.4mm; line-height: 1.25; text-align: center; }
-.page .names { display: flex; justify-content: flex-end; align-items: baseline; gap: 8mm; margin-top: 4mm; font-size: 4.2mm; }
+.page header { height: 39mm; flex: none; }
+.page .tale { margin: 2mm 4mm 0; font-size: 4.1mm; line-height: 1.45; text-align: center; color: #222; word-break: keep-all; }
+.page .tale .tip { color: #444; }
+.page .tale .tip b { color: #2a6df4; }
+.page h2 { margin: 0; font-size: 7mm; line-height: 1.2; text-align: center; }
+.page .names { display: flex; justify-content: flex-end; align-items: baseline; gap: 8mm; margin-top: 2mm; font-size: 4mm; }
 .page .names span { display: inline-block; min-width: 30mm; text-align: center; border-bottom: 0.4mm solid #000; }
 .page .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .page footer {
   white-space: nowrap;
   flex: none;
-  height: 9mm;
+  height: 8mm;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
