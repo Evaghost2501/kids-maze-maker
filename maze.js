@@ -51,8 +51,8 @@
     starPts.push([0.5 + r * Math.cos(a), 0.55 + r * Math.sin(a)]);
   }
 
-  const MAX_W = 180; // mm, A4 안쪽 영역 (입구·출구 그림 자리를 조금 남긴다)
-  const MAX_H = 212;
+  const MAX_W = 166; // mm, A4 안쪽 영역 (IN/OUT 화살표와 그림 자리를 남긴다)
+  const MAX_H = 198;
 
   // aspect = 가로 / 세로
   const SHAPES = [
@@ -126,6 +126,81 @@
     },
   ];
 
+  SHAPES.forEach((s) => { s.group = 'basic'; });
+
+  // 선분까지의 거리 (굵은 획 글자를 만들 때 사용)
+  function segDist(px, py, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy);
+  }
+  // 알파벳: 가로 4 × 세로 6 눈금 위의 획(꺾은선)으로 정의하고 굵게 칠한다
+  const O = [[1.2, 0], [2.8, 0], [4, 1.3], [4, 4.7], [2.8, 6], [1.2, 6], [0, 4.7], [0, 1.3], [1.2, 0]];
+  const Pp = [[0, 6], [0, 0], [2.7, 0], [4, 1], [4, 2.4], [2.7, 3.4], [0, 3.4]];
+  const LETTERS = {
+    A: [[[0, 6], [2, 0], [4, 6]], [[1, 3.9], [3, 3.9]]],
+    B: [[[0, 0], [0, 6]], [[0, 0], [2.6, 0], [3.7, 0.8], [3.7, 2.1], [2.6, 2.9], [0, 2.9]], [[2.6, 2.9], [4, 3.8], [4, 5.1], [2.8, 6], [0, 6]]],
+    C: [[[4, 1.2], [3, 0], [1.2, 0], [0, 1.3], [0, 4.7], [1.2, 6], [3, 6], [4, 4.8]]],
+    D: [[[0, 0], [0, 6]], [[0, 0], [2.2, 0], [4, 1.6], [4, 4.4], [2.2, 6], [0, 6]]],
+    E: [[[4, 0], [0, 0], [0, 6], [4, 6]], [[0, 3], [3, 3]]],
+    F: [[[4, 0], [0, 0], [0, 6]], [[0, 3], [3, 3]]],
+    G: [[[4, 1.2], [3, 0], [1.2, 0], [0, 1.3], [0, 4.7], [1.2, 6], [3, 6], [4, 4.8], [4, 3.2], [2.2, 3.2]]],
+    H: [[[0, 0], [0, 6]], [[4, 0], [4, 6]], [[0, 3], [4, 3]]],
+    I: [[[0.6, 0], [3.4, 0]], [[2, 0], [2, 6]], [[0.6, 6], [3.4, 6]]],
+    J: [[[1.6, 0], [4, 0]], [[3.2, 0], [3.2, 4.6], [2.2, 6], [1, 6], [0, 4.6]]],
+    K: [[[0, 0], [0, 6]], [[4, 0], [0, 3.4]], [[1.4, 2.3], [4, 6]]],
+    L: [[[0, 0], [0, 6], [4, 6]]],
+    M: [[[0, 6], [0, 0], [2, 3.4], [4, 0], [4, 6]]],
+    N: [[[0, 6], [0, 0], [4, 6], [4, 0]]],
+    O: [O],
+    P: [Pp],
+    Q: [O, [[2.4, 4], [4.2, 6.2]]],
+    R: [Pp, [[2, 3.4], [4, 6]]],
+    S: [[[4, 1.1], [3, 0], [1.1, 0], [0, 1], [0, 2], [1, 2.9], [3, 3.1], [4, 4], [4, 5], [2.9, 6], [1, 6], [0, 4.9]]],
+    T: [[[0, 0], [4, 0]], [[2, 0], [2, 6]]],
+    U: [[[0, 0], [0, 4.6], [1.2, 6], [2.8, 6], [4, 4.6], [4, 0]]],
+    V: [[[0, 0], [2, 6], [4, 0]]],
+    W: [[[0, 0], [1, 6], [2, 2.4], [3, 6], [4, 0]]],
+    X: [[[0, 0], [4, 6]], [[4, 0], [0, 6]]],
+    Y: [[[0, 0], [2, 3], [4, 0]], [[2, 3], [2, 6]]],
+    Z: [[[0, 0], [4, 0], [0, 6], [4, 6]]],
+  };
+  const LT = 1.35; // 획 굵기 (눈금 단위)
+  const NO_POLAR = ['square', 'hex', 'tri', 'wave'];
+  Object.keys(LETTERS).forEach((ch) => {
+    const strokes = LETTERS[ch];
+    SHAPES.push({
+      id: 'letter-' + ch, name: '알파벳 ' + ch, icon: ch, group: 'alpha', aspect: (4 + LT) / (6 + LT), styles: NO_POLAR,
+      test: (u, v) => {
+        const x = u * (4 + LT) - LT / 2, y = v * (6 + LT) - LT / 2;
+        for (const st of strokes) for (let i = 1; i < st.length; i++) if (segDist(x, y, st[i - 1], st[i]) <= LT / 2) return true;
+        return false;
+      },
+    });
+  });
+
+  // 주기율표 (18족 × 7주기). 원소 하나가 n×n 칸이 된다.
+  const PTABLE = [
+    'H,,,,,,,,,,,,,,,,,He', 'Li,Be,,,,,,,,,,,B,C,N,O,F,Ne', 'Na,Mg,,,,,,,,,,,Al,Si,P,S,Cl,Ar',
+    'K,Ca,Sc,Ti,V,Cr,Mn,Fe,Co,Ni,Cu,Zn,Ga,Ge,As,Se,Br,Kr', 'Rb,Sr,Y,Zr,Nb,Mo,Tc,Ru,Rh,Pd,Ag,Cd,In,Sn,Sb,Te,I,Xe',
+    'Cs,Ba,La,Hf,Ta,W,Re,Os,Ir,Pt,Au,Hg,Tl,Pb,Bi,Po,At,Rn', 'Fr,Ra,Ac,Rf,Db,Sg,Bh,Hs,Mt,Ds,Rg,Cn,Nh,Fl,Mc,Lv,Ts,Og',
+  ].map((r) => r.split(','));
+  SHAPES.push(
+    {
+      id: 'ptable', name: '주기율표', icon: '⚗️', group: 'science', aspect: 18 / 7, styles: ['square'], snap: 18,
+      test: (u, v) => !!PTABLE[Math.min(6, Math.floor(v * 7))][Math.min(17, Math.floor(u * 18))],
+    },
+    {
+      id: 'moon', name: '초승달', icon: '🌙', group: 'space', aspect: 0.9, styles: NO_POLAR,
+      test: (u, v) => ell(0.5, 0.5, 0.5, 0.5)(u, v) && !ell(0.78, 0.42, 0.44, 0.42)(u, v),
+    },
+    // 꾸밈 미로의 몸통으로 쓰는 단순한 모양들
+    { id: 'box', name: '네모', group: 'part', aspect: 1, test: () => true },
+    { id: 'tall', name: '네모', group: 'part', aspect: 0.64, test: () => true },
+    { id: 'ellipse', name: '타원', group: 'part', aspect: 1.5, test: ell(0.5, 0.5, 0.5, 0.5) },
+    { id: 'disc', name: '원반', group: 'part', aspect: 2.3, test: ell(0.5, 0.5, 0.5, 0.5) }
+  );
+
   // 길 모양 (칸의 생김새)
   const STYLES = [
     { id: 'square', name: '네모 길', short: '네모 길', icon: '▦' },
@@ -173,7 +248,7 @@
         }
     } else {
       sx = sy = c;
-      const cols = Math.max(4, Math.floor(W / c)), rows = Math.max(4, Math.floor(H / c));
+      const cols = Math.max(4, Math.floor(W / c + 1e-6)), rows = Math.max(4, Math.floor(H / c + 1e-6));
       for (let y = 0; y < rows; y++)
         for (let x = 0; x < cols; x++) out.push([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]);
     }
@@ -185,10 +260,11 @@
   }
 
   // 다각형 격자 + 모양 마스크 → { cells, walls }
-  function polyGrid(style, shape, c) {
+  function polyGrid(style, shape, c, maxW, maxH) {
     const pad = style === 'wave' ? 10 : 0; // 물결로 휘면 조금 넓어지므로 미리 줄인다
-    const W = Math.min(MAX_W - pad, (MAX_H - pad) * shape.aspect);
+    const W = Math.min(maxW - pad, (maxH - pad) * shape.aspect);
     const H = W / shape.aspect;
+    if (shape.snap) c = W / (shape.snap * Math.max(1, Math.round(W / shape.snap / c))); // 칸이 원소 경계에 딱 맞도록
     const polys = polygons(style, W, H, c);
 
     let gw = 0, gh = 0;
@@ -244,7 +320,7 @@
     const index = new Int32Array(polys.length).fill(-1);
     const cells = [];
     for (let i = 0; i < polys.length; i++)
-      if (label[i] === best) { index[i] = cells.length; cells.push({ x: info[i].x, y: info[i].y, rad: info[i].rad }); }
+      if (label[i] === best) { index[i] = cells.length; cells.push({ x: info[i].x, y: info[i].y, rad: info[i].rad, poly: polys[i].map((v) => [v[0], v[1]]) }); }
 
     const walls = [];
     for (const e of edges.values()) {
@@ -253,12 +329,19 @@
       const [p, q] = e.pts;
       walls.push({ a: ins[0], b: ins.length === 2 ? ins[1] : -1, pts: [p, q], mid: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] });
     }
-    return { cells, walls };
+    let labels = null;
+    if (shape.id === 'ptable') {
+      const bw = gw / 18, bh = gh / 7;
+      labels = [];
+      PTABLE.forEach((row, r) => row.forEach((sym, q) => {
+        if (sym) labels.push({ x: (q + 0.5) * bw, y: (r + 0.5) * bh, text: sym, size: Math.min(3.6, bw * 0.36) });
+      }));
+    }
+    return { cells, walls, cell: c, labels };
   }
 
   // 원형(동심원) 격자 → { cells, walls }
-  function polarGrid(c) {
-    const R = Math.min(MAX_W, MAX_H) / 2;
+  function polarGrid(c, R) {
     const K = Math.max(3, Math.floor(R / c));
     const w = R / K;
     const P = (r, a) => [R + r * Math.cos(a), R + r * Math.sin(a)];
@@ -293,7 +376,7 @@
         if (k === K - 1) walls.push({ a: id, b: -1, pts: arc(R, a0, a1), mid: P(R, (a0 + a1) / 2) });
       }
     }
-    return { cells, walls };
+    return { cells, walls, cell: c, disc: { x: R, y: R, r: R } };
   }
 
   // ---------- 길찾기 ----------
@@ -323,13 +406,16 @@
   function generate(opts) {
     const shape = SHAPES.find((s) => s.id === opts.shape) || SHAPES[0];
     const style = (STYLES.find((s) => s.id === opts.style) || STYLES[0]).id;
-    const cell = opts.cell || 12;
+    let cell = opts.cell || 12;
+    const maxW = opts.maxW || MAX_W, maxH = opts.maxH || MAX_H;
     const mix = opts.mix || 0;
     const seed = opts.seed >>> 0;
     const rnd = mulberry32(seed);
 
-    const g = style === 'polar' ? polarGrid(cell) : polyGrid(style, shape, cell);
+    const g = style === 'polar' ? polarGrid(cell, Math.min(maxW, maxH) / 2) : polyGrid(style, shape, cell, maxW, maxH);
+    cell = g.cell;
     const m = {
+      labels: g.labels || null, disc: g.disc || null,
       style, shape: style === 'polar' ? 'circle' : shape.id, seed, cell,
       cells: g.cells, walls: g.walls,
       open: new Uint8Array(g.walls.length), // 1 이면 뚫린 곳 (그리지 않는 벽)
@@ -370,27 +456,56 @@
       active.push(e.to);
     }
 
-    // 입구·출구 그림(출발/도착 캐릭터)을 놓을 바깥 자리
-    const E = Math.max(6.5, Math.min(11, cell * 0.7));
+    // 미로가 차지하는 범위
+    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (const wl of m.walls) for (const p of wl.pts) {
+      box.x0 = Math.min(box.x0, p[0]); box.x1 = Math.max(box.x1, p[0]);
+      box.y0 = Math.min(box.y0, p[1]); box.y1 = Math.max(box.y1, p[1]);
+    }
+    box.w = box.x1 - box.x0; box.h = box.y1 - box.y0;
+    box.cx = (box.x0 + box.x1) / 2; box.cy = (box.y0 + box.y1) / 2;
+    m.box = box;
+    // 미로 바깥 그림(꾸밈)이 차지하는 자리 → 입구·출구 표시는 여기를 피한다
+    const zones = opts.zones ? opts.zones(box, cell) : [];
+    m.zones = zones;
+
+    // 입구·출구 표시: 벽에서 바깥쪽으로  화살표 → IN/OUT 글자 → 캐릭터 그림  순서로 놓는다
+    const E = Math.max(6.5, Math.min(9.5, cell * 0.7));
     m.markSize = E;
-    const spot = (w) => {
+    const geo = (w, label) => {
       const wl = m.walls[w], c = m.cells[wl.a];
       const p = wl.pts[0], q = wl.pts[wl.pts.length - 1];
       let nx = -(q[1] - p[1]), ny = q[0] - p[0];
       const len = Math.hypot(nx, ny) || 1;
       nx /= len; ny /= len;
       if ((wl.mid[0] - c.x) * nx + (wl.mid[1] - c.y) * ny < 0) { nx = -nx; ny = -ny; }
-      return [wl.mid[0] + nx * (E / 2 + 1.2), wl.mid[1] + ny * (E / 2 + 1.2)];
+      const at = (d) => [wl.mid[0] + nx * d, wl.mid[1] + ny * d];
+      const tw = label === 'IN' ? 4.6 : 8.4; // 글자 너비(mm)
+      const ht = Math.abs(nx) * (tw / 2) + Math.abs(ny) * 1.9; // 바깥 방향으로 글자가 차지하는 절반 길이
+      const dT = 6.3 + 0.9 + ht;
+      return { label, n: [nx, ny], near: at(1.3), far: at(6.3), text: at(dT), textR: Math.max(ht, 2.2), emoji: at(dT + ht + 0.7 + E / 2) };
     };
-    const spots = new Map(outer.map((w) => [w, spot(w)]));
-    // 그림이 미로의 다른 부분과 겹치지 않는 자리만 후보로
+    const geos = new Map(outer.map((w) => [w, geo(w, 'OUT')]));
+    const inZone = (p, r) => zones.some((z) => p[0] > z.x0 - r && p[0] < z.x1 + r && p[1] > z.y0 - r && p[1] < z.y1 + r);
+    const free = (w) => {
+      const g2 = geos.get(w);
+      return !inZone(g2.emoji, E / 2) && !inZone(g2.text, g2.textR) && !inZone(g2.far, 1.5);
+    };
+    // 표시가 미로의 다른 부분과 겹치지 않는 자리만 후보로
     const roomy = (w) => {
-      const [x, y] = spots.get(w);
-      for (const c of m.cells) if (Math.hypot(c.x - x, c.y - y) < E / 2 + c.rad * 0.75) return false;
+      const g2 = geos.get(w);
+      for (const c of m.cells) {
+        if (Math.hypot(c.x - g2.emoji[0], c.y - g2.emoji[1]) < E / 2 + c.rad * 0.75) return false;
+        if (Math.hypot(c.x - g2.text[0], c.y - g2.text[1]) < g2.textR + c.rad * 0.75) return false;
+      }
       return true;
     };
-    let cand = outer.filter(roomy);
-    if (new Set(cand.map((w) => m.walls[w].a)).size < 2) cand = outer;
+    const enough = (list) => new Set(list.map((w) => m.walls[w].a)).size >= 2;
+    const freeList = outer.filter(free);
+    let cand = freeList.filter(roomy);
+    m.tier = 0; // 0: 겹침 없음, 1: 꾸밈만 피함, 2: 자리가 없어 아무 데나
+    if (!enough(cand)) { cand = freeList; m.tier = 1; }
+    if (!enough(cand)) { cand = outer; m.tier = 2; }
     const candCell = new Uint8Array(N);
     for (const w of cand) candCell[m.walls[w].a] = 1;
 
@@ -414,16 +529,16 @@
     const pick = (cellIdx, avoid) => {
       const mine = cand.filter((w) => m.walls[w].a === cellIdx);
       const far = avoid ? mine.filter((w) => {
-        const p = spots.get(w);
-        return Math.hypot(p[0] - avoid[0], p[1] - avoid[1]) >= E + 1;
+        const p = geos.get(w).emoji;
+        return Math.hypot(p[0] - avoid[0], p[1] - avoid[1]) >= E + 12;
       }) : mine;
       const list = far.length ? far : mine;
       return list[(rnd() * list.length) | 0];
     };
     let entry = pick(A, null);
-    let exit = pick(B, spots.get(entry));
+    let exit = pick(B, geos.get(entry).emoji);
     // 출발이 위쪽(같으면 왼쪽)에 오도록
-    const pe = spots.get(entry), px = spots.get(exit);
+    const pe = geos.get(entry).emoji, px = geos.get(exit).emoji;
     if (pe[1] > px[1] + 0.01 || (Math.abs(pe[1] - px[1]) <= 0.01 && pe[0] > px[0])) [entry, exit] = [exit, entry];
 
     m.open[entry] = 1;
@@ -432,8 +547,9 @@
     m.exit = exit;
     m.start = m.walls[entry].a;
     m.end = m.walls[exit].a;
-    m.from = spots.get(entry);
-    m.to = spots.get(exit);
+    m.marks = { in: geo(entry, 'IN'), out: geo(exit, 'OUT') };
+    m.from = m.marks.in.emoji;
+    m.to = m.marks.out.emoji;
 
     const r = bfs(m, m.start, isOpen);
     const path = [], pathWalls = [];
@@ -471,14 +587,14 @@
     return list.map((w) => shapeLine(m, m.walls[w].pts, raw));
   }
 
-  // 정답 선: 출발 그림 → 입구 → 칸 중심들 → 출구 → 도착 그림
+  // 정답 선: IN 화살표 → 입구 → 칸 중심들 → 출구 → OUT 화살표
   function pathPoints(m, raw) {
-    const pts = [m.from, m.walls[m.entry].mid];
+    const pts = [m.marks.in.far, m.walls[m.entry].mid];
     m.solution.forEach((c, k) => {
       if (k > 0) pts.push(m.walls[m.solutionWalls[k - 1]].mid);
       pts.push([m.cells[c].x, m.cells[c].y]);
     });
-    pts.push(m.walls[m.exit].mid, m.to);
+    pts.push(m.walls[m.exit].mid, m.marks.out.far);
     return shapeLine(m, pts, raw);
   }
 
@@ -524,5 +640,5 @@
     return { ok: errors.length === 0, errors, steps: s.length - 1 };
   }
 
-  return { SHAPES, STYLES, LEVELS, generate, drawn, wallLines, pathPoints, cellPoint, place, verify, mulberry32 };
+  return { SHAPES, STYLES, LEVELS, generate, drawn, wallLines, pathPoints, cellPoint, place, shapeLine, verify, mulberry32 };
 });

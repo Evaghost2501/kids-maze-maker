@@ -154,3 +154,5 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
   .page:last-child { break-after: auto; page-break-after: auto; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+[hidden] { display: none !important; }

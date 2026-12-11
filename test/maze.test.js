@@ -1,24 +1,37 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { SHAPES, STYLES, LEVELS, generate, drawn, wallLines, pathPoints, verify } = require('../maze.js');
+const { FRAMES } = require('../decor.js');
 
 const combos = [];
 for (const style of STYLES)
-  for (const shape of style.id === 'polar' ? [SHAPES[1]] : SHAPES)
+  for (const shape of style.id === 'polar' ? [SHAPES[1]] : SHAPES.filter((s) => !s.styles || s.styles.includes(style.id)))
     for (const level of LEVELS) combos.push({ style, shape, level });
-const make = (c, seed) => generate({ shape: c.shape.id, style: c.style.id, cell: c.level.cell, mix: c.level.mix, seed });
-const tag = (c, seed) => `${c.style.id}/${c.shape.id}/${c.level.id}/${seed}`;
+// 꾸밈 미로 (로봇·공룡·우주 등): 앱과 같은 방식으로 몸통 크기와 그림 자리를 넘긴다
+for (const frame of FRAMES)
+  for (const id of frame.styles)
+    for (const level of LEVELS)
+      combos.push({ style: STYLES.find((s) => s.id === id), shape: SHAPES.find((s) => s.id === frame.shape), level, frame });
+const make = (c, seed) => generate({
+  shape: c.shape.id, style: c.style.id, mix: c.level.mix, seed,
+  cell: c.frame ? Math.max(4.2, c.level.cell * (c.frame.cellScale || 0.72)) : c.level.cell,
+  maxW: c.frame ? c.frame.maxW : undefined, maxH: c.frame ? c.frame.maxH : undefined,
+  zones: c.frame ? (b) => c.frame.zones(b) : undefined,
+});
+const rounds = (c) => (c.shape.group === 'basic' && !c.frame ? 12 : 4);
+const tag = (c, seed) => `${c.style.id}/${c.frame ? c.frame.id : c.shape.id}/${c.level.id}/${seed}`;
 
 test('모든 길 모양 × 모양 × 난이도: 입구→출구로 풀 수 있고 길은 하나', () => {
   for (const c of combos)
-    for (let s = 1; s <= 12; s++) {
+    for (let s = 1; s <= rounds(c); s++) {
       const seed = s * 7919;
       const m = make(c, seed);
       const v = verify(m, drawn(m));
       assert.ok(v.ok, `${tag(c, seed)}: ${v.errors.join('; ')}`);
       assert.ok(m.cellCount >= 15, `${tag(c, seed)}: 칸이 너무 적음 (${m.cellCount})`);
       // 모양이 조각나서 일부만 남지 않았는지: 같은 모양의 네모 길 미로와 넓이가 비슷해야 한다
-      if (s === 1 && c.style.id !== 'polar') {
+      if (c.frame) assert.ok(typeof c.frame.draw(m.box, 3, m) === 'string' && !/NaN|undefined/.test(c.frame.draw(m.box, 3, m)), `${tag(c, seed)}: 꾸밈 그림 오류`);
+      if (s === 1 && c.style.id !== 'polar' && !c.frame) {
         const area = (mm) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const k of mm.cells) { x0 = Math.min(x0, k.x); x1 = Math.max(x1, k.x); y0 = Math.min(y0, k.y); y1 = Math.max(y1, k.y); } return (x1 - x0) * (y1 - y0); };
         const ref = generate({ shape: c.shape.id, style: 'square', cell: c.level.cell, seed });
         assert.ok(area(m) > area(ref) * 0.6, `${tag(c, seed)}: 모양의 일부만 남음`);
@@ -71,7 +84,7 @@ test('그려지는 도형 기준: 정답 선(출발 그림→입구→…→출�
   probe.solutionWalls.forEach((w) => { probe.open[w] = 0; }); // 정답 길을 전부 벽으로 막으면 반드시 걸려야 한다
   assert.ok(pathHitsWall(probe, false));
   for (const c of combos)
-    for (let s = 1; s <= 4; s++) {
+    for (let s = 1; s <= (c.shape.group === 'basic' || c.frame ? 4 : 2); s++) {
       const seed = s * 104729 + 7;
       const m = make(c, seed);
       assert.ok(!pathHitsWall(m, false), `${tag(c, seed)}: 정답 선이 벽과 만남`);
@@ -102,5 +115,22 @@ test('검증기가 실제로 오류를 잡아낸다', () => {
     // 바깥 벽 하나를 없애면 (세 번째 틈) 실패
     const outerIdx = list.findIndex((w) => m.walls[w].b < 0);
     assert.strictEqual(verify(m, list.filter((_, i) => i !== outerIdx)).ok, false, style.id + ': 바깥 틈');
+  }
+});
+
+test('꾸밈 미로: IN/OUT 표시가 바깥 그림과 겹치지 않는 자리를 대부분 찾는다', () => {
+  for (const frame of FRAMES) {
+    let total = 0, clash = 0;
+    for (const c of combos.filter((k) => k.frame === frame))
+      for (let s = 1; s <= 6; s++) { total++; if (make(c, s * 31).tier === 2) clash++; }
+    assert.ok(clash / total < 0.15, `${frame.id}: ${clash}/${total} 개가 그림과 겹침`);
+  }
+});
+
+test('IN/OUT 표시끼리 겹치지 않는다', () => {
+  for (const c of combos) {
+    const m = make(c, 4242);
+    const d = Math.hypot(m.from[0] - m.to[0], m.from[1] - m.to[1]);
+    assert.ok(d >= m.markSize, `${tag(c, 4242)}: 표시 사이 거리 ${d.toFixed(1)}mm`);
   }
 });

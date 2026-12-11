@@ -20,13 +20,17 @@
     <select id="level"></select>
   </label>
 
-  <div class="field">모양
+  <label class="field">모티브
+    <select id="motif"></select>
+  </label>
+
+  <div class="field" id="shapeField" hidden>모양
     <div id="shapes" class="chips"></div>
   </div>
 
   <label class="field">길 모양
     <select id="style"></select>
-    <small>원형 길은 언제나 동그라미 모양으로 만들어져요.</small>
+    <small>모티브에 따라 어울리는 길 모양으로 바뀔 수 있어요.</small>
   </label>
 
   <label class="field">이야기
@@ -51,6 +55,7 @@
 <main id="pages" class="pages"></main>
 
 <script src="maze.js"></script>
+<script src="decor.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
