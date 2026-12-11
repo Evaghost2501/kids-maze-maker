@@ -134,3 +134,24 @@ test('IN/OUT 표시끼리 겹치지 않는다', () => {
     assert.ok(d >= m.markSize, `${tag(c, 4242)}: 표시 사이 거리 ${d.toFixed(1)}mm`);
   }
 });
+
+test('이야기: 모든 원소·알파벳·공룡·모티브에 빈 곳 없는 이야기가 있다', () => {
+  const S = require('../stories.js');
+  const { ELEMENTS } = require('../decor.js');
+  const ok = (list, tag) => {
+    assert.ok(list.length > 0, tag + ': 이야기 없음');
+    for (const s of list) assert.ok(s.from && s.to && s.goal && s.tale && !/undefined|NaN/.test(s.goal + s.tale), tag + ': 이야기에 빈 곳이 있음');
+  };
+  for (const [, sym] of ELEMENTS) { assert.ok(S.ELEMENT[sym], sym + ': 원소 이야기 없음'); ok(S.storiesFor('science', { element: sym }), sym); }
+  for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') ok(S.storiesFor('alpha', { letter: ch }), ch);
+  for (const f of FRAMES.filter((k) => k.group === 'dino')) {
+    const list = S.storiesFor('dino', { name: f.name, diet: f.diet });
+    ok(list, f.id);
+    assert.ok(list.every((s) => s.goal.includes(f.name.replace(/\s*\(.*\)$/, ''))), f.id + ': 제목에 공룡 이름이 없음');
+  }
+  for (const theme of ['basic', 'space', 'robot', 'science']) ok(S.storiesFor(theme, {}), theme);
+  // 받침에 따른 조사
+  assert.strictEqual(S.josa('이구아노돈', '이', '가'), '이구아노돈이');
+  assert.strictEqual(S.josa('티라노사우루스', '이', '가'), '티라노사우루스가');
+  assert.strictEqual(S.josa('프테라노돈 (익룡)', '은', '는'), '프테라노돈은');
+});

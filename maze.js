@@ -200,7 +200,10 @@
     { id: 'ellipse', name: '타원', group: 'part', aspect: 1.5, test: ell(0.5, 0.5, 0.5, 0.5) },
     // 공룡 몸통: 모서리가 둥근 통통한 모양 (타원보다 넓어서 미로가 커진다)
     { id: 'dinobody', name: '공룡', group: 'part', aspect: 1.15, test: (u, v) => Math.abs(2 * u - 1) ** 2.6 + Math.abs(2 * v - 1) ** 2.6 <= 1 },
-    { id: 'disc', name: '원반', group: 'part', aspect: 2.3, test: ell(0.5, 0.5, 0.5, 0.5) }
+    { id: 'disc', name: '원반', group: 'part', aspect: 1.7, test: ell(0.5, 0.5, 0.5, 0.5) },
+    { id: 'robobody', name: '로봇', group: 'part', aspect: 0.95, test: () => true },
+    { id: 'card', name: '카드', group: 'part', aspect: 0.94, test: () => true },
+    { id: 'rocketbody', name: '로켓', group: 'part', aspect: 0.78, test: () => true }
   );
 
   // 길 모양 (칸의 생김새)

@@ -254,40 +254,43 @@
     ['ptera', '프테라노돈 (익룡)', { head: { type: 'long', at: 345, dx: 6, dy: -6, s: 0.7, deco: 'backcrest' }, tail: tail(-10, 2, 6), legs: 'wings' }],
     ['plesio', '플레시오사우루스 (수장룡)', { head: { type: 'round', at: 325, dx: 16, dy: -34, s: 0.7 }, neck: { wa: 10, wh: 4 }, tail: tail(-14, 4, 9), legs: 'flippers' }],
   ];
+  const DIET = {'trex': 'carn', 'allo': 'carn', 'carno': 'carn', 'dilopho': 'carn', 'veloci': 'carn', 'spino': 'carn', 'ptera': 'sky', 'plesio': 'sea'}; // 나머지는 초식
   const DINOS = SPECIES.map(([id, name, sp]) => ({
-    id, name, group: 'dino', shape: 'dinobody', maxW: 134, maxH: 118, styles: POLY, cellScale: 0.85,
+    id, name, group: 'dino', diet: DIET[id] || 'herb', shape: 'dinobody', maxW: 134, maxH: 118, styles: POLY, cellScale: 0.85,
     zones: (b) => buildDino(b, sp).zones,
     draw: (b) => buildDino(b, sp).svg,
   }));
 
   const FRAMES = [
     // ---------- 로봇 ----------
+    // 몸통(미로)이 종이 폭을 거의 다 쓰도록 머리·팔·다리는 작게 붙인다
     {
-      id: 'robot', name: '로봇', group: 'robot', shape: 'box', maxW: 108, maxH: 108, styles: POLY,
+      id: 'robot', name: '로봇', group: 'robot', shape: 'robobody', maxW: 138, maxH: 146, styles: POLY, cellScale: 0.9,
       zones(b) {
-        const hw = b.w * 0.36, ay = b.y0 + b.h * 0.18;
+        const hw = b.w * 0.25, ay = b.y0 + b.h * 0.16;
         return [
-          zone(b.cx - hw - 9, b.y0 - 64, b.cx + hw + 9, b.y0 + 2),
-          zone(b.x0 - 34, ay - 6, b.x0 + 2, ay + 48),
-          zone(b.x1 - 2, ay - 40, b.x1 + 34, ay + 16),
-          zone(b.cx - b.w * 0.25 - 18, b.y1 - 2, b.cx + b.w * 0.25 + 18, b.y1 + 32),
+          zone(b.cx - hw - 7, b.y0 - 48, b.cx + hw + 7, b.y0 + 2),
+          zone(b.x0 - 20, ay - 2, b.x0 + 2, ay + 40),
+          zone(b.x1 - 2, ay - 32, b.x1 + 20, ay + 11),
+          zone(b.cx - b.w * 0.22 - 12, b.y1 - 2, b.cx - b.w * 0.22 + 12, b.y1 + 21),
+          zone(b.cx + b.w * 0.22 - 12, b.y1 - 2, b.cx + b.w * 0.22 + 12, b.y1 + 21),
         ];
       },
       draw(b, o) {
         const { x0, y0, x1, y1, w, h, cx } = b;
-        const hw = w * 0.36, hy1 = y0 - 7, hy0 = hy1 - 38, ay = y0 + h * 0.18;
-        let s = box(cx - 7, hy1 - 1, 14, 8 + o, 0);
-        s += box(cx - hw - 6, hy0 + 11, 10, 16, 3) + box(cx + hw - 4, hy0 + 11, 10, 16, 3);
-        s += path(T`M${cx} ${hy0}V${hy0 - 9}`, NONE) + circle(cx, hy0 - 12.5, 3.5);
-        s += box(cx - hw, hy0, 2 * hw, 38, 7);
-        for (const ex of [cx - hw * 0.45, cx + hw * 0.45]) s += circle(ex, hy0 + 16, 10) + circle(ex, hy0 + 16, 5.5) + circle(ex + 1.5, hy0 + 14.5, 2.2, INK);
-        s += path(T`M${cx - 6} ${hy0 + 30}Q${cx} ${hy0 + 35.5} ${cx + 6} ${hy0 + 30}`, NONE);
+        const hw = w * 0.25, hy1 = y0 - 6, hy0 = hy1 - 30, ay = y0 + h * 0.16;
+        let s = box(cx - 6, hy1 - 1, 12, 7 + o, 0);
+        s += box(cx - hw - 5, hy0 + 8, 8, 13, 3) + box(cx + hw - 3, hy0 + 8, 8, 13, 3);
+        s += path(T`M${cx} ${hy0}V${hy0 - 7}`, NONE) + circle(cx, hy0 - 10, 3);
+        s += box(cx - hw, hy0, 2 * hw, 30, 6);
+        for (const ex of [cx - hw * 0.45, cx + hw * 0.45]) s += circle(ex, hy0 + 13, 8) + circle(ex, hy0 + 13, 4.5) + circle(ex + 1.2, hy0 + 11.8, 1.9, INK);
+        s += path(T`M${cx - 5} ${hy0 + 23.5}Q${cx} ${hy0 + 28} ${cx + 5} ${hy0 + 23.5}`, NONE);
         // 왼팔(내림), 오른팔(올림)
-        s += box(x0 - 20, ay, 20 + o, 9, 2) + box(x0 - 24.5, ay + 4, 9, 30, 2) + circle(x0 - 20, ay + 4.5, 6.5) + circle(x0 - 20, ay + 38, 6.5);
-        s += box(x1 - o, ay, 20 + o, 9, 2) + box(x1 + 15.5, ay - 25, 9, 30, 2) + circle(x1 + 20, ay + 4.5, 6.5) + circle(x1 + 20, ay - 29, 6.5);
-        for (const lx of [cx - w * 0.25, cx + w * 0.25]) {
-          s += box(lx - 7, y1 - o, 14, 20 + o, 2) + path(T`M${lx - 7} ${y1 + 7}h14M${lx - 7} ${y1 + 13}h14`, NONE);
-          s += path(T`M${lx - 13} ${y1 + 29}a13 9.5 0 0 1 26 0Z`);
+        s += box(x0 - 12, ay, 12 + o, 8, 2) + box(x0 - 16.75, ay + 4, 7.5, 26, 2) + circle(x0 - 13, ay + 4, 5.5) + circle(x0 - 13, ay + 33, 5.5);
+        s += box(x1 - o, ay, 12 + o, 8, 2) + box(x1 + 9.25, ay - 22, 7.5, 26, 2) + circle(x1 + 13, ay + 4, 5.5) + circle(x1 + 13, ay - 25, 5.5);
+        for (const lx of [cx - w * 0.22, cx + w * 0.22]) {
+          s += box(lx - 6, y1 - o, 12, 13 + o, 2) + path(T`M${lx - 6} ${y1 + 6}h12`, NONE);
+          s += path(T`M${lx - 11} ${y1 + 20}a11 7.5 0 0 1 22 0Z`);
         }
         return s;
       },
@@ -298,15 +301,15 @@
 
     // ---------- 우주 ----------
     {
-      id: 'saturn', name: '토성', group: 'space', shape: 'circle', maxW: 112, maxH: 112, styles: ['polar'],
+      id: 'saturn', name: '토성', group: 'space', shape: 'circle', maxW: 132, maxH: 132, styles: ['polar'], cellScale: 0.9,
       zones(b) {
         const R = b.w / 2;
-        return [zone(b.x0 - 0.62 * R, b.cy - 0.25 * R, b.x0 + 0.06 * R, b.cy + 0.8 * R), zone(b.x1 - 0.06 * R, b.cy - 0.8 * R, b.x1 + 0.62 * R, b.cy + 0.25 * R)];
+        return [zone(b.x0 - 0.42 * R, b.cy - 0.2 * R, b.x0 + 0.06 * R, b.cy + 0.7 * R), zone(b.x1 - 0.06 * R, b.cy - 0.7 * R, b.x1 + 0.42 * R, b.cy + 0.2 * R)];
       },
       draw(b, o, m) {
         const R = b.w / 2;
-        let s = T`<g transform="rotate(-18 ${b.cx} ${b.cy})">` + ellipse(b.cx, b.cy, 1.58 * R, 0.44 * R) + ellipse(b.cx, b.cy, 1.32 * R, 0.3 * R) + '</g>';
-        for (const [dx, dy, sz] of [[-1.35, -0.95, 5], [1.3, 0.95, 5], [1.1, -1.15, 3.5], [-1.15, 1.1, 3.5], [-0.4, -1.3, 2.5]]) {
+        let s = T`<g transform="rotate(-18 ${b.cx} ${b.cy})">` + ellipse(b.cx, b.cy, 1.4 * R, 0.4 * R) + ellipse(b.cx, b.cy, 1.22 * R, 0.28 * R) + '</g>';
+        for (const [dx, dy, sz] of [[-1.2, -0.95, 5], [1.2, 0.95, 5], [1.05, -1.1, 3.5], [-1.05, 1.1, 3.5], [-0.4, -1.2, 2.5]]) {
           const x = b.cx + dx * R, y = b.cy + dy * R;
           if (!nearMark(m, x, y, 14)) s += star(x, y, sz);
         }
@@ -314,7 +317,7 @@
       },
     },
     {
-      id: 'sun', name: '태양', group: 'space', shape: 'circle', maxW: 128, maxH: 128, styles: ['polar'],
+      id: 'sun', name: '태양', group: 'space', shape: 'circle', maxW: 146, maxH: 146, styles: ['polar'], cellScale: 0.9,
       zones: () => [],
       extent: (b) => zone(b.x0 - 19, b.y0 - 19, b.x1 + 19, b.y1 + 19),
       draw(b, o, m) {
@@ -325,29 +328,29 @@
           const P = (r, t) => [b.cx + r * Math.cos(t), b.cy + r * Math.sin(t)];
           const p1 = P(R + 2.5, a - da), p2 = P(R + 2.5 + len, a), p3 = P(R + 2.5, a + da);
           // 입구·출구 앞은 햇살을 비워 둔다
-          if (nearMark(m, ...P(R + 8, a), 15)) continue;
+          if (nearMark(m, ...P(R + 8, a), 17)) continue;
           s += path(T`M${p1[0]} ${p1[1]}L${p2[0]} ${p2[1]}L${p3[0]} ${p3[1]}Z`);
         }
         return s;
       },
     },
     {
-      id: 'planet', name: '행성과 달', group: 'space', shape: 'circle', maxW: 116, maxH: 116, styles: ['polar'],
+      id: 'planet', name: '행성과 달', group: 'space', shape: 'circle', maxW: 136, maxH: 136, styles: ['polar'], cellScale: 0.9,
       moon(b) {
         const R = b.w / 2, t = -0.6, rot = 0.26;
-        const ex = 1.45 * R * Math.cos(t), ey = 0.5 * R * Math.sin(t);
-        return [b.cx + ex * Math.cos(rot) - ey * Math.sin(rot), b.cy + ex * Math.sin(rot) + ey * Math.cos(rot), 0.19 * R];
+        const ex = 1.34 * R * Math.cos(t), ey = 0.5 * R * Math.sin(t);
+        return [b.cx + ex * Math.cos(rot) - ey * Math.sin(rot), b.cy + ex * Math.sin(rot) + ey * Math.cos(rot), 0.15 * R];
       },
       zones(b) {
         const [mx, my, mr] = this.moon(b);
         return [zone(mx - mr - 3, my - mr - 3, mx + mr + 3, my + mr + 3)];
       },
-      extent: (b) => zone(b.x0 - 0.5 * b.w / 2, b.y0, b.x1 + 0.5 * b.w / 2, b.y1),
+      extent: (b) => zone(b.x0 - 0.36 * b.w / 2, b.y0, b.x1 + 0.36 * b.w / 2, b.y1),
       draw(b, o, m) {
         const R = b.w / 2, [mx, my, mr] = this.moon(b);
-        let s = T`<g transform="rotate(15 ${b.cx} ${b.cy})">` + ellipse(b.cx, b.cy, 1.45 * R, 0.5 * R, 'fill="none" stroke-dasharray="1.5 2.5"') + '</g>';
+        let s = T`<g transform="rotate(15 ${b.cx} ${b.cy})">` + ellipse(b.cx, b.cy, 1.34 * R, 0.5 * R, 'fill="none" stroke-dasharray="1.5 2.5"') + '</g>';
         s += circle(mx, my, mr) + circle(mx - mr * 0.3, my - mr * 0.25, mr * 0.26) + circle(mx + mr * 0.35, my + mr * 0.2, mr * 0.18) + circle(mx - mr * 0.1, my + mr * 0.5, mr * 0.13);
-        for (const [dx, dy, sz] of [[-1.3, -0.9, 5], [1.25, 1.0, 4.5], [-1.2, 0.95, 3], [0.5, -1.25, 2.5]]) {
+        for (const [dx, dy, sz] of [[-1.2, -0.9, 5], [1.15, 1.0, 4.5], [-1.1, 0.95, 3], [0.5, -1.2, 2.5]]) {
           const x = b.cx + dx * R, y = b.cy + dy * R;
           if (!nearMark(m, x, y, 14)) s += star(x, y, sz);
         }
@@ -355,18 +358,19 @@
       },
     },
     {
-      id: 'ufo', name: 'UFO', group: 'space', shape: 'disc', maxW: 166, maxH: 73, styles: POLY,
+      id: 'ufo', name: 'UFO', group: 'space', shape: 'disc', maxW: 170, maxH: 100, styles: POLY, cellScale: 0.9,
       zones(b) {
-        const r = 0.24 * b.w;
-        return [zone(b.cx - r - 4, b.y0 - 28, b.cx + r + 4, b.y0 + 0.34 * b.h), zone(b.cx - 0.44 * b.w, b.y1 - 0.32 * b.h, b.cx + 0.44 * b.w, b.y1 + 24)];
+        const r = 0.2 * b.w;
+        return [zone(b.cx - r - 4, b.y0 - 26, b.cx + r + 4, b.y0 + 0.2 * b.h),
+          ...[-1, 0, 1].map((k) => zone(b.cx + k * 0.33 * b.w - 9, b.y1 - 0.2 * b.h, b.cx + k * 0.33 * b.w + 9, b.y1 + 20))];
       },
       draw(b) {
         const { y0, y1, w, h, cx } = b;
-        const r = 0.24 * w, dy = y0 + 0.3 * h, top = dy - r;
+        const r = 0.2 * w, dy = y0 + 0.12 * w, top = dy - r;
         let s = '';
         // 착륙 다리
         for (const k of [-1, 0, 1]) {
-          const ax = cx + k * 0.27 * w, ay = y1 - (k ? 0.22 * h : 2), fx = cx + k * 0.37 * w, fy = y1 + 17;
+          const ax = cx + k * 0.27 * w, ay = y1 - (k ? 0.2 * h : 2), fx = cx + k * 0.33 * w, fy = y1 + 14;
           s += path(T`M${ax - 2.5} ${ay}L${fx - 2.5} ${fy}h5L${ax + 2.5} ${ay}Z`) + ellipse(fx, fy + 1.5, 6, 2.6);
         }
         s += path(T`M${cx - r} ${dy}A${r} ${r} 0 0 1 ${cx + r} ${dy}Z`);
@@ -378,35 +382,36 @@
       },
     },
     {
-      id: 'rocketship', name: '우주 로켓', group: 'space', shape: 'tall', maxW: 88, maxH: 134, styles: POLY,
+      id: 'rocketship', name: '우주 로켓', group: 'space', shape: 'rocketbody', maxW: 112, maxH: 142, styles: POLY, cellScale: 0.9,
       zones: (b) => [
-        zone(b.x0 - 2, b.y0 - 50, b.x1 + 2, b.y0 + 2),
-        zone(b.x0 - 33, b.y1 - 54, b.x0 + 2, b.y1 + 17), zone(b.x1 - 2, b.y1 - 54, b.x1 + 33, b.y1 + 17),
-        zone(b.cx - 0.38 * b.w, b.y1 - 2, b.cx + 0.38 * b.w, b.y1 + 38),
+        zone(b.x0 - 2, b.y0 - 42, b.x1 + 2, b.y0 + 2),
+        zone(b.x0 - 25, b.y1 - 46, b.x0 + 2, b.y1 + 14), zone(b.x1 - 2, b.y1 - 46, b.x1 + 25, b.y1 + 14),
+        zone(b.cx - 0.3 * b.w, b.y1 - 2, b.cx + 0.3 * b.w, b.y1 + 31),
       ],
       draw({ x0, y0, x1, y1, w, cx }, o) {
-        let s = path(T`M${cx - 0.32 * w} ${y1 - o}Q${cx - 0.3 * w} ${y1 + 20} ${cx - 0.16 * w} ${y1 + 12}Q${cx - 0.1 * w} ${y1 + 31} ${cx} ${y1 + 35}Q${cx + 0.1 * w} ${y1 + 31} ${cx + 0.16 * w} ${y1 + 12}Q${cx + 0.3 * w} ${y1 + 20} ${cx + 0.32 * w} ${y1 - o}Z`);
-        s += path(T`M${cx - 0.12 * w} ${y1 - o}Q${cx - 0.08 * w} ${y1 + 14} ${cx} ${y1 + 19}Q${cx + 0.08 * w} ${y1 + 14} ${cx + 0.12 * w} ${y1 - o}`, NONE);
-        s += path(T`M${x0 + o} ${y1 - 50}Q${x0 - 31} ${y1 - 20} ${x0 - 27} ${y1 + 13}L${x0 + o} ${y1 - 6}Z`);
-        s += path(T`M${x1 - o} ${y1 - 50}Q${x1 + 31} ${y1 - 20} ${x1 + 27} ${y1 + 13}L${x1 - o} ${y1 - 6}Z`);
-        s += path(T`M${x0} ${y0 + o}Q${x0 + 2} ${y0 - 30} ${cx} ${y0 - 46}Q${x1 - 2} ${y0 - 30} ${x1} ${y0 + o}Z`);
-        s += circle(cx, y0 - 16, 6.5) + circle(cx, y0 - 16, 3.8);
+        let s = path(T`M${cx - 0.26 * w} ${y1 - o}Q${cx - 0.24 * w} ${y1 + 16} ${cx - 0.13 * w} ${y1 + 10}Q${cx - 0.08 * w} ${y1 + 25} ${cx} ${y1 + 29}Q${cx + 0.08 * w} ${y1 + 25} ${cx + 0.13 * w} ${y1 + 10}Q${cx + 0.24 * w} ${y1 + 16} ${cx + 0.26 * w} ${y1 - o}Z`);
+        s += path(T`M${cx - 0.1 * w} ${y1 - o}Q${cx - 0.07 * w} ${y1 + 11} ${cx} ${y1 + 15}Q${cx + 0.07 * w} ${y1 + 11} ${cx + 0.1 * w} ${y1 - o}`, NONE);
+        s += path(T`M${x0 + o} ${y1 - 43}Q${x0 - 23} ${y1 - 18} ${x0 - 20} ${y1 + 11}L${x0 + o} ${y1 - 6}Z`);
+        s += path(T`M${x1 - o} ${y1 - 43}Q${x1 + 23} ${y1 - 18} ${x1 + 20} ${y1 + 11}L${x1 - o} ${y1 - 6}Z`);
+        s += path(T`M${x0} ${y0 + o}Q${x0 + 3} ${y0 - 24} ${cx} ${y0 - 39}Q${x1 - 3} ${y0 - 24} ${x1} ${y0 + o}Z`);
+        s += circle(cx, y0 - 13, 6) + circle(cx, y0 - 13, 3.5);
         return s;
       },
     },
 
     // ---------- 주기율표 ----------
     {
-      id: 'element', name: '원소 카드', group: 'science', shape: 'box', maxW: 138, maxH: 138, styles: POLY,
-      zones: (b) => [zone(b.x0 - 2, b.y0 - 42, b.x1 + 2, b.y0 + 2)],
+      id: 'element', name: '원소 카드', group: 'science', shape: 'card', maxW: 152, maxH: 162, styles: POLY, cellScale: 0.92,
+      zones: (b) => [zone(b.x0 - 2, b.y0 - 33, b.x1 + 2, b.y0 + 2)],
+      element: (m) => ELEMENTS[m.seed % ELEMENTS.length][1],
       label: (m) => ELEMENTS[m.seed % ELEMENTS.length][2] + ' 원소 카드',
       draw(b, o, m) {
         const [num, sym, name] = ELEMENTS[(m ? m.seed : 0) % ELEMENTS.length];
         const font = 'font-family="Arial, Helvetica, sans-serif" stroke="none" fill="#111"';
-        return box(b.x0, b.y0 - 38, b.w, 38 + o, 5) +
-          T`<text x="${b.x0 + 6}" y="${b.y0 - 26}" font-size="8" font-weight="700" ${font}>${num}</text>` +
-          T`<text x="${b.cx}" y="${b.y0 - 10}" font-size="25" font-weight="700" text-anchor="middle" ${font}>${sym}</text>` +
-          T`<text x="${b.x1 - 6}" y="${b.y0 - 26}" font-size="7" text-anchor="end" stroke="none" fill="#111">${name}</text>`;
+        return box(b.x0, b.y0 - 30, b.w, 30 + o, 5) +
+          T`<text x="${b.x0 + 6}" y="${b.y0 - 19}" font-size="8" font-weight="700" ${font}>${num}</text>` +
+          T`<text x="${b.cx}" y="${b.y0 - 7}" font-size="22" font-weight="700" text-anchor="middle" ${font}>${sym}</text>` +
+          T`<text x="${b.x1 - 6}" y="${b.y0 - 19}" font-size="7" text-anchor="end" stroke="none" fill="#111">${name}</text>`;
       },
     },
   ];
