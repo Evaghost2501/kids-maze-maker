@@ -1,9 +1,9 @@
 (function () {
   'use strict';
   const { SHAPES, STYLES, LEVELS, generate, drawn, wallLines, pathPoints, verify, mulberry32 } = MazeCore;
-  const { FRAMES, ELEMENTS } = MazeDecor;
+  const { FRAMES } = MazeDecor;
 
-  const { BASIC: STORIES, storiesFor, familyStories, fillFamily, FAMILY_FACE } = MazeStories;
+  const { BASIC: STORIES, MOLECULE, storiesFor, familyStories, fillFamily, FAMILY_FACE } = MazeStories;
 
   // 모티브: 어떤 모양/꾸밈을 고를지 묶어 놓은 것
   const ALL_STYLES = STYLES.map((s) => s.id);
@@ -17,7 +17,7 @@
     { id: 'dino', name: '🦕 공룡', items: byGroup('dino') },
     { id: 'space', name: '🪐 우주', items: [...byGroup('space'), ...pickShapes('star', 'rocket')] },
     { id: 'alpha', name: '🔤 알파벳', items: byGroup('alpha') },
-    { id: 'science', name: '⚗️ 주기율표', items: byGroup('science') },
+    { id: 'science', name: '⚛️ 분자와 원자', items: byGroup('molecule') },
     { id: 'robot', name: '🤖 로봇', items: byGroup('robot') },
   ];
 
@@ -198,8 +198,14 @@
     }
     const w = x1 - x0, h = y1 - y0;
 
+    // 분자 모형: 원자마다 옅은 색을 칠해서 어느 원자인지 보이게 한다
+    const tint = (m.atoms || []).map((a, i) =>
+      `<path d="${m.cells.filter((k) => k.atom === i).map((k) => lineD(k.poly) + 'Z').join('')}" fill="${a.tint}" stroke="${a.tint}" stroke-width="0.3"/>`).join('') +
+      // 공 하나하나가 보이도록 원자의 테두리를 옅은 점선으로 그린다 (물결 길에서는 휘어서 맞지 않으므로 생략)
+      (m.style === 'wave' ? '' : (m.atoms || []).map((a) =>
+        `<circle cx="${f(a.x)}" cy="${f(a.y)}" r="${f(a.r)}" fill="none" stroke="#8d96a8" stroke-width="0.45" stroke-dasharray="1.6 1.6"/>`).join(''));
     const labels = (m.labels || []).map((l) =>
-      `<text x="${f(l.x)}" y="${f(l.y)}" font-size="${f(l.size)}" font-family="Arial, Helvetica, sans-serif" fill="#a9b1c2" text-anchor="middle" dominant-baseline="central">${l.text}</text>`).join('');
+      `<text x="${f(l.x)}" y="${f(l.y)}" font-size="${f(l.size)}" font-family="Arial, Helvetica, sans-serif" font-weight="700" fill="${m.atoms ? '#fff' : '#a9b1c2'}" ${m.atoms ? 'stroke="#9aa3b5" stroke-width="0.35"' : ''} text-anchor="middle" dominant-baseline="central">${l.text}</text>`).join('');
     const sol = opts && opts.solution
       ? `<path d="${lineD(pathPoints(m))}" fill="none" stroke="#e8352b" stroke-width="${f(Math.max(0.9, c * 0.2))}" stroke-linecap="round" stroke-linejoin="round"/>`
       : '';
@@ -212,7 +218,7 @@
     // 한 장짜리는 남는 자리를 채우되(최대 1.2배) 머리글이 길어지면 그만큼 줄어든다
     const size = opts && opts.fixed ? `style="max-width:${f(w * 1.2)}mm;max-height:${f(h * 1.2)}mm"` : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="${f(x0)} ${f(y0)} ${f(w)} ${f(h)}" role="img" aria-label="미로">` +
-      art + labels + sol + letters +
+      art + tint + labels + sol + letters +
       markSVG(m, m.marks.in, story.from, '#d9f2d0') + markSVG(m, m.marks.out, story.to, '#ffe9a6') +
       `<path d="${lines.map(lineD).join('')}" fill="none" stroke="#111" stroke-width="${f(sw)}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
@@ -268,16 +274,17 @@
       }
       if (best) ({ maze, check } = best);
       // 원형 길은 언제나 동그라미
-      const name = fr ? (fr.label ? fr.label(maze) : fr.name) : styleId === 'polar' ? '동그라미' : item.name;
-      // 이야기: 모티브·공룡 종류·알파벳 글자·원소에 맞춰 고른다
+      const mol = SHAPES.find((k) => k.id === item.shape).mol || null;
+      const name = mol ? `${MOLECULE[mol].name} ${MOLECULE[mol].kind} ${MOLECULE[mol].formula}`
+        : fr ? (fr.label ? fr.label(maze) : fr.name) : styleId === 'polar' ? '동그라미' : item.name;
+      // 이야기: 모티브·공룡 종류·알파벳 글자·분자에 맞춰 고른다
       let story = STORIES.find((s) => s.id === $('story').value);
       if (!story) {
         const letter = item.shape.startsWith('letter-') ? item.shape.slice(7) : null;
         const info = {
           letter, name: fr && fr.group === 'dino' ? fr.name : null, diet: fr ? fr.diet : null,
-          element: fr && fr.element ? fr.element(maze) : null,
+          molecule: mol,
         };
-        if (info.element) info.elementName = (ELEMENTS.find((e) => e[1] === info.element) || [])[2];
         // 다섯 장에 한 장꼴로 우리 가족이 주인공인 이야기가 나온다
         const fam = family.on && famPages.has(i);
         const pool = fam ? familyStories(item.theme, info) : storiesFor(item.theme, info);

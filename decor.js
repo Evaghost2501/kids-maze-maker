@@ -29,16 +29,6 @@
   const nearMark = (m, x, y, d) => !!m && [m.marks.in, m.marks.out].some((g) =>
     [g.near, g.far, g.text, g.emoji].some((p) => Math.hypot(p[0] - x, p[1] - y) < d));
 
-  // 한국어 이름과 함께 쓰는 원소들 (원소 카드 미로)
-  const ELEMENTS = [
-    [1, 'H', '수소'], [2, 'He', '헬륨'], [3, 'Li', '리튬'], [4, 'Be', '베릴륨'], [5, 'B', '붕소'], [6, 'C', '탄소'],
-    [7, 'N', '질소'], [8, 'O', '산소'], [9, 'F', '플루오린'], [10, 'Ne', '네온'], [11, 'Na', '나트륨'], [12, 'Mg', '마그네슘'],
-    [13, 'Al', '알루미늄'], [14, 'Si', '규소'], [15, 'P', '인'], [16, 'S', '황'], [17, 'Cl', '염소'], [18, 'Ar', '아르곤'],
-    [19, 'K', '칼륨'], [20, 'Ca', '칼슘'], [22, 'Ti', '타이타늄'], [26, 'Fe', '철'], [28, 'Ni', '니켈'], [29, 'Cu', '구리'],
-    [30, 'Zn', '아연'], [47, 'Ag', '은'], [50, 'Sn', '주석'], [53, 'I', '아이오딘'], [78, 'Pt', '백금'], [79, 'Au', '금'],
-    [80, 'Hg', '수은'], [82, 'Pb', '납'], [92, 'U', '우라늄'],
-  ];
-
   // ---------- 공룡: 큰 몸통(미로)에 작은 부품을 붙여 조립한다 ----------
   // 미로가 주인공이 되도록 머리·꼬리·다리는 작게, 몸통은 종이 폭을 거의 다 쓴다.
   const POLY = ['square', 'hex', 'tri'];
@@ -398,23 +388,7 @@
         return s;
       },
     },
-
-    // ---------- 주기율표 ----------
-    {
-      id: 'element', name: '원소 카드', group: 'science', shape: 'card', maxW: 152, maxH: 162, styles: POLY, cellScale: 0.92,
-      zones: (b) => [zone(b.x0 - 2, b.y0 - 33, b.x1 + 2, b.y0 + 2)],
-      element: (m) => ELEMENTS[m.seed % ELEMENTS.length][1],
-      label: (m) => ELEMENTS[m.seed % ELEMENTS.length][2] + ' 원소 카드',
-      draw(b, o, m) {
-        const [num, sym, name] = ELEMENTS[(m ? m.seed : 0) % ELEMENTS.length];
-        const font = 'font-family="Arial, Helvetica, sans-serif" stroke="none" fill="#111"';
-        return box(b.x0, b.y0 - 30, b.w, 30 + o, 5) +
-          T`<text x="${b.x0 + 6}" y="${b.y0 - 19}" font-size="8" font-weight="700" ${font}>${num}</text>` +
-          T`<text x="${b.cx}" y="${b.y0 - 7}" font-size="22" font-weight="700" text-anchor="middle" ${font}>${sym}</text>` +
-          T`<text x="${b.x1 - 6}" y="${b.y0 - 19}" font-size="7" text-anchor="end" stroke="none" fill="#111">${name}</text>`;
-      },
-    },
   ];
 
-  return { FRAMES, ELEMENTS };
+  return { FRAMES };
 });

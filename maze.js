@@ -179,17 +179,39 @@
     });
   });
 
-  // 주기율표 (18족 × 7주기). 원소 하나가 n×n 칸이 된다.
-  const PTABLE = [
-    'H,,,,,,,,,,,,,,,,,He', 'Li,Be,,,,,,,,,,,B,C,N,O,F,Ne', 'Na,Mg,,,,,,,,,,,Al,Si,P,S,Cl,Ar',
-    'K,Ca,Sc,Ti,V,Cr,Mn,Fe,Co,Ni,Cu,Zn,Ga,Ge,As,Se,Br,Kr', 'Rb,Sr,Y,Zr,Nb,Mo,Tc,Ru,Rh,Pd,Ag,Cd,In,Sn,Sb,Te,I,Xe',
-    'Cs,Ba,La,Hf,Ta,W,Re,Os,Ir,Pt,Au,Hg,Tl,Pb,Bi,Po,At,Rn', 'Fr,Ra,Ac,Rf,Db,Sg,Bh,Hs,Mt,Ds,Rg,Cn,Nh,Fl,Mc,Lv,Ts,Og',
-  ].map((r) => r.split(','));
+  // 분자·원자 모형: 원자(공)들이 서로 겹쳐 붙은 모양. 원자마다 [기호, x, y, 반지름]
+  const ATOM_TINT = {
+    H: '#e3efff', O: '#ffdcd8', C: '#e4e4e4', N: '#dde3ff', Na: '#ecdcff', Cl: '#d8f3d4', He: '#fff2c4',
+    Au: '#ffe7a0', Fe: '#e8ddd3', Cu: '#ffd8bd', Al: '#e2ebf2', Ca: '#e6f1d8',
+  };
+  const lattice = (sym, rows, r, gap) => rows.flatMap((n, j) => Array.from({ length: n }, (_, i) => [sym, (i - (n - 1) / 2) * gap, j * gap * 0.87, r]));
+  const MOLECULES = {
+    h2o: [['O', 0, 0, 1], ['H', -0.95, 0.78, 0.7], ['H', 0.95, 0.78, 0.7]],
+    nacl: [['Na', 0, 0, 0.82], ['Cl', 1.5, 0, 1], ['Cl', 0, 1.5, 1], ['Na', 1.5, 1.5, 0.82]],
+    o2: [['O', 0, 0, 1], ['O', 1.45, 0, 1]],
+    co2: [['O', -1.5, 0, 0.98], ['C', 0, 0, 0.88], ['O', 1.5, 0, 0.98]],
+    ch4: [['C', 0, 0, 1], ['H', -0.95, -0.95, 0.66], ['H', 0.95, -0.95, 0.66], ['H', -0.95, 0.95, 0.66], ['H', 0.95, 0.95, 0.66]],
+    n2: [['N', 0, 0, 1], ['N', 1.25, 0, 1]],
+    h2: [['H', 0, 0, 1], ['H', 1.55, 0, 1]],
+    he: [['He', 0, 0, 1]],
+    au: lattice('Au', [2, 2], 0.9, 1.5).map((a, i) => [a[0], a[1] + (i < 2 ? 0 : 0), a[2] / 0.87, a[3]]),
+    fe: lattice('Fe', [3, 2], 0.9, 1.5),
+    cu: lattice('Cu', [1, 2], 0.95, 1.55),
+    al: lattice('Al', [2, 3, 2], 0.9, 1.5),
+    c: [['C', 0, 0, 0.95], ['C', 0, -1.5, 0.85], ['C', -1.3, 0.75, 0.85], ['C', 1.3, 0.75, 0.85]],
+    ca: lattice('Ca', [2, 3], 0.9, 1.5),
+  };
+  for (const [id, list] of Object.entries(MOLECULES)) {
+    const x0 = Math.min(...list.map((a) => a[1] - a[3])), x1 = Math.max(...list.map((a) => a[1] + a[3]));
+    const y0 = Math.min(...list.map((a) => a[2] - a[3])), y1 = Math.max(...list.map((a) => a[2] + a[3]));
+    SHAPES.push({
+      id: 'mol-' + id, mol: id, name: id, group: 'molecule', cellScale: 0.62, aspect: (x1 - x0) / (y1 - y0), styles: ['square', 'hex', 'tri', 'wave'],
+      // 원자의 자리와 크기 (모양의 너비를 1 로 본 값)
+      atoms: list.map(([sym, x, y, r]) => ({ sym, u: (x - x0) / (x1 - x0), v: (y - y0) / (y1 - y0), r: r / (x1 - x0), tint: ATOM_TINT[sym] })),
+      test: (u, v) => { const X = x0 + u * (x1 - x0), Y = y0 + v * (y1 - y0); return list.some((a) => (X - a[1]) ** 2 + (Y - a[2]) ** 2 <= a[3] * a[3]); },
+    });
+  }
   SHAPES.push(
-    {
-      id: 'ptable', name: '주기율표', icon: '⚗️', group: 'science', aspect: 18 / 7, styles: ['square'], snap: 18,
-      test: (u, v) => !!PTABLE[Math.min(6, Math.floor(v * 7))][Math.min(17, Math.floor(u * 18))],
-    },
     {
       id: 'moon', name: '초승달', icon: '🌙', group: 'space', aspect: 0.9, styles: NO_POLAR,
       test: (u, v) => ell(0.5, 0.5, 0.5, 0.5)(u, v) && !ell(0.78, 0.42, 0.44, 0.42)(u, v),
@@ -202,7 +224,6 @@
     { id: 'dinobody', name: '공룡', group: 'part', aspect: 1.15, test: (u, v) => Math.abs(2 * u - 1) ** 2.6 + Math.abs(2 * v - 1) ** 2.6 <= 1 },
     { id: 'disc', name: '원반', group: 'part', aspect: 1.7, test: ell(0.5, 0.5, 0.5, 0.5) },
     { id: 'robobody', name: '로봇', group: 'part', aspect: 0.95, test: () => true },
-    { id: 'card', name: '카드', group: 'part', aspect: 0.94, test: () => true },
     { id: 'rocketbody', name: '로켓', group: 'part', aspect: 0.78, test: () => true }
   );
 
@@ -270,7 +291,6 @@
     const pad = style === 'wave' ? 10 : 0; // 물결로 휘면 조금 넓어지므로 미리 줄인다
     const W = Math.min(maxW - pad, (maxH - pad) * shape.aspect);
     const H = W / shape.aspect;
-    if (shape.snap) c = W / (shape.snap * Math.max(1, Math.round(W / shape.snap / c))); // 칸이 원소 경계에 딱 맞도록
     const polys = polygons(style, W, H, c);
 
     let gw = 0, gh = 0;
@@ -335,15 +355,18 @@
       const [p, q] = e.pts;
       walls.push({ a: ins[0], b: ins.length === 2 ? ins[1] : -1, pts: [p, q], mid: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] });
     }
-    let labels = null;
-    if (shape.id === 'ptable') {
-      const bw = gw / 18, bh = gh / 7;
-      labels = [];
-      PTABLE.forEach((row, r) => row.forEach((sym, q) => {
-        if (sym) labels.push({ x: (q + 0.5) * bw, y: (r + 0.5) * bh, text: sym, size: Math.min(3.6, bw * 0.36) });
-      }));
+    // 분자 모형: 칸마다 어느 원자에 속하는지 적어 두고, 원자 한가운데에 원소 기호를 놓는다
+    let labels = null, atoms = null;
+    if (shape.atoms) {
+      atoms = shape.atoms.map((a) => ({ sym: a.sym, tint: a.tint, x: a.u * gw, y: a.v * gh, r: a.r * gw }));
+      for (const k of cells) {
+        let best = 0, bd = Infinity;
+        atoms.forEach((a, i) => { const d = Math.hypot(k.x - a.x, k.y - a.y) / a.r; if (d < bd) { bd = d; best = i; } });
+        k.atom = best;
+      }
+      labels = atoms.map((a) => ({ x: a.x, y: a.y, text: a.sym, size: a.r * (a.sym.length > 1 ? 0.7 : 0.9) }));
     }
-    return { cells, walls, cell: c, labels };
+    return { cells, walls, cell: c, labels, atoms };
   }
 
   // 원형(동심원) 격자 → { cells, walls }
@@ -480,6 +503,7 @@
     const shape = SHAPES.find((s) => s.id === opts.shape) || SHAPES[0];
     const style = (STYLES.find((s) => s.id === opts.style) || STYLES[0]).id;
     let cell = opts.cell || 12;
+    if (shape.cellScale) cell = Math.max(4.2, cell * shape.cellScale); // 분자 모형은 공 모양이 살도록 칸을 잘게
     const maxW = opts.maxW || MAX_W, maxH = opts.maxH || MAX_H;
     const mix = opts.mix || 0;
     const seed = opts.seed >>> 0;
@@ -490,7 +514,7 @@
         : polyGrid(style, shape, cell, maxW, maxH);
     cell = g.cell;
     const m = {
-      labels: g.labels || null, disc: g.disc || null, outline: g.outline || null,
+      labels: g.labels || null, atoms: g.atoms || null, disc: g.disc || null, outline: g.outline || null,
       style, shape: style === 'polar' ? 'circle' : shape.id, seed, cell,
       cells: g.cells, walls: g.walls,
       open: new Uint8Array(g.walls.length), // 1 이면 뚫린 곳 (그리지 않는 벽)
@@ -530,6 +554,7 @@
         for (const i of [wl.a, wl.b]) if (i >= 0) for (const p of wl.pts) m.cells[i].rad = Math.max(m.cells[i].rad, Math.hypot(p[0] - m.cells[i].x, p[1] - m.cells[i].y));
       }
       if (m.outline) m.outline = warpLine(m, [...m.outline, m.outline[0]]).slice(0, -1);
+      for (const l of [...(m.labels || []), ...(m.atoms || [])]) [l.x, l.y] = m.warp([l.x, l.y]);
     }
 
     // 신장 트리 만들기 (growing tree: 대부분 가장 최근 칸에서, 가끔 아무 칸에서 뻗는다)

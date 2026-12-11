@@ -137,19 +137,26 @@ test('IN/OUT 표시끼리 겹치지 않는다', () => {
 
 test('이야기: 모든 원소·알파벳·공룡·모티브에 빈 곳 없는 이야기가 있다', () => {
   const S = require('../stories.js');
-  const { ELEMENTS } = require('../decor.js');
   const ok = (list, tag) => {
     assert.ok(list.length > 0, tag + ': 이야기 없음');
     for (const s of list) assert.ok(s.from && s.to && s.goal && s.tale && !/undefined|NaN/.test(s.goal + s.tale), tag + ': 이야기에 빈 곳이 있음');
   };
-  for (const [, sym] of ELEMENTS) { assert.ok(S.ELEMENT[sym], sym + ': 원소 이야기 없음'); ok(S.storiesFor('science', { element: sym }), sym); }
+  const mols = SHAPES.filter((k) => k.group === 'molecule');
+  assert.ok(mols.length >= 12);
+  for (const k of mols) {
+    const info = S.MOLECULE[k.mol];
+    assert.ok(info && info.name && info.formula && info.fact, k.id + ': 분자 설명 없음');
+    ok(S.storiesFor('science', { molecule: k.mol }), k.id);
+    // 설명에 나오는 원소 기호가 모형의 원자와 맞아야 한다
+    for (const a of k.atoms) assert.ok(info.fact.includes(`(${a.sym})`), `${k.id}: 설명에 ${a.sym} 가 없음`);
+  }
   for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') ok(S.storiesFor('alpha', { letter: ch }), ch);
   for (const f of FRAMES.filter((k) => k.group === 'dino')) {
     const list = S.storiesFor('dino', { name: f.name, diet: f.diet });
     ok(list, f.id);
     assert.ok(list.every((s) => s.goal.includes(f.name.replace(/\s*\(.*\)$/, ''))), f.id + ': 제목에 공룡 이름이 없음');
   }
-  for (const theme of ['basic', 'space', 'robot', 'science']) ok(S.storiesFor(theme, {}), theme);
+  for (const theme of ['basic', 'space', 'robot']) ok(S.storiesFor(theme, {}), theme);
   // 받침에 따른 조사
   assert.strictEqual(S.josa('이구아노돈', '이', '가'), '이구아노돈이');
   assert.strictEqual(S.josa('티라노사우루스', '이', '가'), '티라노사우루스가');
@@ -158,7 +165,7 @@ test('이야기: 모든 원소·알파벳·공룡·모티브에 빈 곳 없는 �
 
 test('우리 가족 이야기: 모든 모티브에 있고, 가족이 꼭 등장하며, 빈칸이 남지 않는다', () => {
   const { familyStories, fillFamily, FAMILY_FACE } = require('../stories.js');
-  const cases = [['basic', {}], ['space', {}], ['robot', {}], ['science', {}], ['science', { element: 'Ca', elementName: '칼슘' }],
+  const cases = [['basic', {}], ['space', {}], ['robot', {}], ...SHAPES.filter((k) => k.mol).map((k) => ['science', { molecule: k.mol }]),
     ...FRAMES.filter((f) => f.group === 'dino').map((f) => ['dino', { name: f.name, diet: f.diet }]),
     ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((letter) => ['alpha', { letter }])];
   for (const [theme, info] of cases) {
@@ -181,7 +188,7 @@ test('우리 가족 이야기: 모든 모티브에 있고, 가족이 꼭 등장�
 test('둘레 길: 어울리는 모양에만 쓰이고, 길 너비가 펜으로 그릴 만큼 남는다', () => {
   const ok = SHAPES.filter((s) => s.styles.includes('contour')).map((s) => s.id);
   for (const id of ['circle', 'heart', 'star', 'dinobody', 'disc']) assert.ok(ok.includes(id), id + ' 에서 둘레 길을 쓸 수 없음');
-  for (const id of ['letter-A', 'moon', 'ptable', 'fish']) assert.ok(!ok.includes(id), id + ' 는 둘레 길에 맞지 않음');
+  for (const id of ['letter-A', 'moon', 'mol-h2o', 'fish']) assert.ok(!ok.includes(id), id + ' 는 둘레 길에 맞지 않음');
   for (const id of ok) for (const level of LEVELS) {
     const m = generate({ shape: id, style: 'contour', cell: level.cell, mix: level.mix, seed: 77 });
     // 고리 하나의 두께(= 길 너비)는 방향마다 다르다: 변형 전 두께 × 그 방향으로 늘어난 비율
@@ -190,5 +197,17 @@ test('둘레 길: 어울리는 모양에만 쓰이고, 길 너비가 펜으로 �
     for (const c of m.cells.slice(1))
       min = Math.min(min, m.cell * Math.hypot(c.x - c0.x, c.y - c0.y) / Math.hypot(c.raw[0] - c0.raw[0], c.raw[1] - c0.raw[1]));
     assert.ok(min > 2.6, `${id}/${level.id}: 길이 너무 좁음 (${min.toFixed(2)}mm)`);
+  }
+});
+
+test('분자 모형: 모든 원자가 미로 안에 들어 있고 기호가 붙는다', () => {
+  for (const k of SHAPES.filter((s) => s.mol)) for (const style of k.styles) for (const level of LEVELS) {
+    const m = generate({ shape: k.id, style, cell: level.cell, mix: level.mix, seed: 31 });
+    assert.strictEqual(m.labels.length, k.atoms.length);
+    m.atoms.forEach((a, i) => {
+      const n = m.cells.filter((c) => c.atom === i).length;
+      assert.ok(n >= 4, `${k.id}/${style}/${level.id}: ${a.sym} 원자에 칸이 ${n}개뿐`);
+      assert.ok(/^#[0-9a-f]{6}$/.test(a.tint), `${k.id}: ${a.sym} 색 없음`);
+    });
   }
 });
