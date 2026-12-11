@@ -224,6 +224,8 @@
     { id: 'dinobody', name: '공룡', group: 'part', aspect: 1.15, test: (u, v) => Math.abs(2 * u - 1) ** 2.6 + Math.abs(2 * v - 1) ** 2.6 <= 1 },
     { id: 'disc', name: '원반', group: 'part', aspect: 1.7, test: ell(0.5, 0.5, 0.5, 0.5) },
     { id: 'robobody', name: '로봇', group: 'part', aspect: 0.95, test: () => true },
+    { id: 'robowide', name: '로봇', group: 'part', aspect: 1.22, test: () => true },
+    { id: 'robotall', name: '로봇', group: 'part', aspect: 0.76, test: () => true },
     { id: 'rocketbody', name: '로켓', group: 'part', aspect: 0.78, test: () => true }
   );
 

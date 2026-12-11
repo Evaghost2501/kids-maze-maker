@@ -84,6 +84,10 @@
 
   // ---------- 컨트롤 ----------
   LEVELS.forEach((l, i) => $('level').add(new Option(l.name, l.id, i === 1, i === 1)));
+  // 여러 난이도를 한 묶음에: 앞 장은 쉽고 뒤로 갈수록 어려워진다
+  const LEVEL_MIX = { 'mix-low': [0, 1, 2], 'mix-mid': [1, 2, 3], 'mix-high': [3, 4, 5], 'mix-all': [0, 1, 2, 3, 4, 5] };
+  const short = (l) => l.name.split(' (')[0];
+  Object.entries(LEVEL_MIX).forEach(([id, ix]) => $('level').add(new Option(`🎲 섞기: ${short(LEVELS[ix[0]])} → ${short(LEVELS[ix[ix.length - 1]])}`, id)));
   $('motif').add(new Option('🎲 전부 골고루 섞기', 'mix'));
   MOTIFS.forEach((g) => $('motif').add(new Option(g.name, g.id)));
   $('style').add(new Option('🎲 골고루 섞기', 'random'));
@@ -225,7 +229,6 @@
 
   // ---------- 페이지 만들기 ----------
   function build() {
-    const level = LEVELS.find((l) => l.id === $('level').value);
     const count = Math.max(1, Math.min(20, parseInt($('count').value, 10) || 1));
     const rnd = mulberry32(state.seed);
     const shuffled = (arr) => {
@@ -248,8 +251,10 @@
     for (let p0 = 0; p0 < count; p0 += per) famPages.add(p0 + ((famRnd() * per) | 0));
     const motif = $('motif').value;
 
+    const mixed = LEVEL_MIX[$('level').value];
     const items = [];
     for (let i = 0; i < count; i++) {
+      const level = mixed ? LEVELS[mixed[Math.min(mixed.length - 1, Math.floor((i * mixed.length) / count))]] : LEVELS.find((l) => l.id === $('level').value);
       let item = take(motif === 'mix' ? order[i % order.length] : motif);
       if (motif === 'basic' && state.shape !== 'random') item = shapeItem(SHAPES.find((s) => s.id === state.shape));
 

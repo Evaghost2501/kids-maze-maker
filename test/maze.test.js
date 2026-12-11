@@ -8,10 +8,12 @@ for (const style of STYLES)
   for (const shape of style.id === 'polar' ? [SHAPES[1]] : SHAPES.filter((s) => !s.styles || s.styles.includes(style.id)))
     for (const level of LEVELS) combos.push({ style, shape, level });
 // 꾸밈 미로 (로봇·공룡·우주 등): 앱과 같은 방식으로 몸통 크기와 그림 자리를 넘긴다
-for (const frame of FRAMES)
+// (로봇은 50가지나 되므로 로봇마다 난이도 둘씩만 돌려 가며 검사한다)
+FRAMES.forEach((frame, fi) => {
   for (const id of frame.styles)
-    for (const level of LEVELS)
+    for (const level of frame.group === 'robot' ? [LEVELS[fi % 6], LEVELS[(fi + 3) % 6]] : LEVELS)
       combos.push({ style: STYLES.find((s) => s.id === id), shape: SHAPES.find((s) => s.id === frame.shape), level, frame });
+});
 const make = (c, seed) => generate({
   shape: c.shape.id, style: c.style.id, mix: c.level.mix, seed,
   cell: c.frame ? Math.max(4.2, c.level.cell * (c.frame.cellScale || 0.72)) : c.level.cell,
@@ -209,5 +211,23 @@ test('분자 모형: 모든 원자가 미로 안에 들어 있고 기호가 붙�
       assert.ok(n >= 4, `${k.id}/${style}/${level.id}: ${a.sym} 원자에 칸이 ${n}개뿐`);
       assert.ok(/^#[0-9a-f]{6}$/.test(a.tint), `${k.id}: ${a.sym} 색 없음`);
     });
+  }
+});
+
+test('로봇: 50가지가 모두 서로 다르게 생겼다', () => {
+  const robots = FRAMES.filter((f) => f.group === 'robot');
+  assert.strictEqual(robots.length, 50);
+  const b = { x0: 0, y0: 0, x1: 130, y1: 136, w: 130, h: 136, cx: 65, cy: 68 };
+  assert.strictEqual(new Set(robots.map((r) => r.draw(b, 3))).size, 50);
+  assert.strictEqual(new Set(robots.map((r) => r.name)).size, 50);
+  // 이웃한 번호끼리는 부품이 넷 이상 달라서 한눈에 구별된다
+  for (let i = 1; i < robots.length; i++) {
+    const a = robots[i - 1].parts, c = robots[i].parts;
+    assert.ok(Object.keys(a).filter((k) => a[k] !== c[k]).length >= 4, `${robots[i].name}: 앞 번호와 너무 비슷함`);
+  }
+  // 그림은 정해 둔 자리(zones) 밖으로 나가지 않는다
+  for (const r of robots) for (const z of r.zones(b)) {
+    assert.ok(z.x0 >= b.x0 - 22 && z.x1 <= b.x1 + 22 && z.y0 >= b.y0 - 48 && z.y1 <= b.y1 + 21, r.id + ': 그림 자리가 너무 큼');
+    assert.ok(!/NaN|undefined/.test(r.draw(b, 3)), r.id);
   }
 });

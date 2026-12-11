@@ -251,40 +251,119 @@
     draw: (b) => buildDino(b, sp).svg,
   }));
 
+
+  // ---------- 로봇: 머리·눈·입·귀·안테나·팔·다리를 바꿔 끼워 50가지를 만든다 ----------
+  // 몸통(미로)이 종이 폭을 거의 다 쓰도록 머리·팔·다리는 작게 붙인다
+  const line = (d) => path(d, NONE);
+  function buildRobot(b, o, sp) {
+    const { x0, y0, x1, y1, w, h, cx } = b;
+    const hw = w * 0.25, hy1 = y0 - 6, hy0 = hy1 - 30, ay = y0 + h * 0.16, ey = hy0 + 13, my = hy0 + 24;
+    const zones = [zone(cx - hw - 7, y0 - 48, cx + hw + 7, y0 + 2)];
+    let s = box(cx - 6, hy1 - 1, 12, 7 + o, 0); // 목
+
+    // 귀 (머리 뒤에 깔린다)
+    s += [
+      () => box(cx - hw - 5, hy0 + 8, 8, 13, 3) + box(cx + hw - 3, hy0 + 8, 8, 13, 3),
+      () => circle(cx - hw - 1, hy0 + 15, 5.5) + circle(cx + hw + 1, hy0 + 15, 5.5),
+      () => box(cx - hw - 6, hy0 + 12, 8, 6, 1) + box(cx + hw - 2, hy0 + 12, 8, 6, 1) + line(T`M${cx - hw - 6} ${hy0 + 15}h-0.1M${cx + hw + 6} ${hy0 + 15}h0.1`),
+      () => '',
+      () => path(T`M${cx - hw + 2} ${hy0 + 7}L${cx - hw - 6} ${hy0 + 15}L${cx - hw + 2} ${hy0 + 23}Z`) + path(T`M${cx + hw - 2} ${hy0 + 7}L${cx + hw + 6} ${hy0 + 15}L${cx + hw - 2} ${hy0 + 23}Z`),
+    ][sp.ears]();
+
+    // 안테나
+    s += [
+      () => line(T`M${cx} ${hy0}V${hy0 - 7}`) + circle(cx, hy0 - 10, 3),
+      () => line(T`M${cx - 8} ${hy0}L${cx - 12} ${hy0 - 7}M${cx + 8} ${hy0}L${cx + 12} ${hy0 - 7}`) + circle(cx - 13, hy0 - 9.5, 2.6) + circle(cx + 13, hy0 - 9.5, 2.6),
+      () => line(T`M${cx} ${hy0}l-4 -2l8 -2l-8 -2l4 -1.5`) + circle(cx, hy0 - 10, 2.8),
+      () => line(T`M${cx} ${hy0}V${hy0 - 6}`) + path(T`M${cx - 7} ${hy0 - 10}a7 5 0 0 0 14 0Z`),
+      () => box(cx - 3, hy0 - 3, 6, 3 + 1, 1) + circle(cx, hy0 - 7.5, 4.8) + line(T`M${cx - 1.8} ${hy0 - 6.5}l1.8 -2.4l1.8 2.4`),
+      () => box(cx - 11, hy0 - 4, 22, 5, 2) + box(cx - 4.5, hy0 - 8.5, 9, 4.5, 1.5),
+      () => path(T`M${cx - 10} ${hy0}l3 -8l3 8M${cx - 3} ${hy0}l3 -11l3 11M${cx + 4} ${hy0}l3 -8l3 8`),
+    ][sp.antenna]();
+
+    // 머리
+    s += [
+      () => box(cx - hw, hy0, 2 * hw, 30, 6),
+      () => box(cx - hw, hy0, 2 * hw, 30, 14),
+      () => path(T`M${cx - hw} ${hy1}V${hy0 + 15}a${hw} 15 0 0 1 ${2 * hw} 0V${hy1}Z`),
+      () => path(T`M${cx - hw} ${hy0}H${cx + hw}L${cx + hw - 8} ${hy1}H${cx - hw + 8}Z`),
+      () => path(T`M${cx - hw + 8} ${hy0}H${cx + hw - 8}L${cx + hw} ${hy1}H${cx - hw}Z`),
+      () => path(T`M${cx - hw + 8} ${hy0}H${cx + hw - 8}l8 8V${hy1 - 8}l-8 8H${cx - hw + 8}l-8 -8V${hy0 + 8}Z`),
+    ][sp.head]();
+
+    // 눈
+    const exs = [cx - hw * 0.42, cx + hw * 0.42];
+    s += [
+      () => exs.map((ex) => circle(ex, ey, 8) + circle(ex, ey, 4.5) + circle(ex + 1.2, ey - 1.2, 1.9, INK)).join(''),
+      () => exs.map((ex) => box(ex - 7, ey - 6, 14, 12, 2) + box(ex - 2.2, ey - 2.2, 4.4, 4.4, 0.6, INK)).join(''),
+      () => box(cx - hw * 0.72, ey - 5.5, hw * 1.44, 11, 5.5) + exs.map((ex) => circle(ex * 0.75 + cx * 0.25, ey, 2.4, INK)).join(''),
+      () => circle(cx, ey - 1, 8.5) + circle(cx, ey - 1, 4.8) + circle(cx + 1.3, ey - 2.3, 2, INK),
+      () => exs.map((ex) => path(T`M${ex - 7} ${ey - 2}a7 7 0 0 0 14 0Z`) + circle(ex, ey + 1, 1.9, INK)).join(''),
+      () => circle(exs[0], ey, 8.5) + circle(exs[0], ey, 3, INK) + circle(exs[1], ey, 5) + circle(exs[1], ey, 1.8, INK),
+    ][sp.eyes]();
+
+    // 입
+    s += [
+      () => line(T`M${cx - 5} ${my - 0.5}Q${cx} ${my + 4} ${cx + 5} ${my - 0.5}`),
+      () => box(cx - 9, my - 2.5, 18, 5.5, 1) + line(T`M${cx - 4.5} ${my - 2.5}v5.5M${cx} ${my - 2.5}v5.5M${cx + 4.5} ${my - 2.5}v5.5`),
+      () => line(T`M${cx - 7} ${my + 0.5}h14`),
+      () => line(T`M${cx - 8} ${my - 0.5}l3.2 3l3.2 -3l3.2 3l3.2 -3l3.2 3`),
+      () => ellipse(cx, my + 0.3, 4.2, 2.7),
+    ][sp.mouth]();
+
+    // 팔: 자세(down / up / out) 와 손(공 / 집게)
+    const arm = (side, pose, claw) => {
+      const ex = side < 0 ? x0 : x1, hx = ex + side * 13;
+      let t = side < 0 ? box(x0 - 12, ay, 12 + o, 8, 2) : box(x1 - o, ay, 12 + o, 8, 2);
+      let hand, dx = 0, dy = 0;
+      if (pose === 'down') { t += box(hx - 3.75, ay + 4, 7.5, 26, 2) + circle(hx, ay + 4, 5.5); hand = [hx, ay + 33]; dy = 1; zones.push(zone(Math.min(ex, ex + side * 20) - 2 * (side > 0), ay - 2, Math.max(ex, ex + side * 20) + 2 * (side < 0), ay + 40)); }
+      else if (pose === 'up') { t += box(hx - 3.75, ay - 22, 7.5, 26, 2) + circle(hx, ay + 4, 5.5); hand = [hx, ay - 25]; dy = -1; zones.push(zone(Math.min(ex, ex + side * 20) - 2 * (side > 0), ay - 34, Math.max(ex, ex + side * 20) + 2 * (side < 0), ay + 11)); }
+      else { hand = [ex + side * 15, ay + 4]; dx = side; zones.push(zone(Math.min(ex, ex + side * 21) - 2 * (side > 0), ay - 5, Math.max(ex, ex + side * 21) + 2 * (side < 0), ay + 13)); }
+      if (!claw) return t + circle(hand[0], hand[1], pose === 'out' ? 5 : 5.5);
+      // 집게손: 받침 + 두 갈래
+      const [px, py] = [-dy, dx];
+      const bx = hand[0] - dx * 1.5, by = hand[1] - dy * 1.5;
+      return t + box(bx - (dx ? 1.5 : 5.5), by - (dy ? 1.5 : 5.5), dx ? 3 : 11, dy ? 3 : 11, 1) +
+        line(T`M${bx + px * 4 + dx * 1.5} ${by + py * 4 + dy * 1.5}l${dx * 5} ${dy * 5}M${bx - px * 4 + dx * 1.5} ${by - py * 4 + dy * 1.5}l${dx * 5} ${dy * 5}`);
+    };
+    const [lp, rp, claw] = [['down', 'up', 0], ['up', 'up', 0], ['down', 'down', 0], ['out', 'out', 1], ['up', 'down', 0], ['down', 'down', 1], ['out', 'up', 0], ['up', 'out', 1]][sp.arms];
+    s += arm(-1, lp, claw) + arm(1, rp, claw);
+
+    // 다리
+    const lxs = [cx - w * 0.22, cx + w * 0.22];
+    const two = () => lxs.forEach((lx) => zones.push(zone(lx - 12, y1 - 2, lx + 12, y1 + 21)));
+    s += [
+      () => { two(); return lxs.map((lx) => box(lx - 6, y1 - o, 12, 13 + o, 2) + line(T`M${lx - 6} ${y1 + 6}h12`) + path(T`M${lx - 11} ${y1 + 20}a11 7.5 0 0 1 22 0Z`)).join(''); },
+      () => { two(); return lxs.map((lx) => box(lx - 4, y1 - o, 8, 8 + o, 1) + circle(lx, y1 + 12.5, 8) + circle(lx, y1 + 12.5, 3)).join(''); },
+      () => {
+        const tw = w * 0.3;
+        zones.push(zone(cx - tw - 2, y1 - 2, cx + tw + 2, y1 + 21));
+        return lxs.map((lx) => box(lx - 4, y1 - o, 8, 8 + o, 1)).join('') + box(cx - tw, y1 + 6, 2 * tw, 14, 7) +
+          [-0.75, -0.25, 0.25, 0.75].map((k) => circle(cx + tw * k, y1 + 13, 4)).join('');
+      },
+      () => { two(); return lxs.map((lx) => line(T`M${lx} ${y1}l-5 2.2l10 2.2l-10 2.2l10 2.2l-10 2.2l5 2`) + box(lx - 9, y1 + 13, 18, 7, 2)).join(''); },
+      () => { zones.push(zone(cx - 23, y1 - 2, cx + 23, y1 + 21)); return box(cx - 7, y1 - o, 14, 11 + o, 0) + path(T`M${cx - 21} ${y1 + 20}L${cx - 13} ${y1 + 10}H${cx + 13}L${cx + 21} ${y1 + 20}Z`); },
+      () => { two(); return lxs.map((lx) => box(lx - 8, y1 - o, 16, 20 + o, 2) + line(T`M${lx - 8} ${y1 + 13}h16`)).join(''); },
+    ][sp.legs]();
+
+    return { svg: s, zones };
+  }
+  const ROBOTS = Array.from({ length: 50 }, (_, i) => {
+    const q = (d) => (i / d) | 0;
+    const sp = {
+      head: i % 6, eyes: (i + q(6)) % 6, mouth: (i * 2 + q(5)) % 5, ears: (i * 3 + q(10)) % 5,
+      antenna: (i * 3 + 1) % 7, arms: (i * 5 + q(8)) % 8, legs: (i + q(3)) % 6,
+    };
+    return {
+      id: 'robot' + (i + 1), name: `로봇 ${i + 1}호`, group: 'robot', parts: sp, shape: ['robobody', 'robowide', 'robotall'][(i + q(7)) % 3], maxW: 138, maxH: 146, styles: POLY, cellScale: 0.9,
+      zones: (b) => buildRobot(b, 0, sp).zones,
+      draw: (b, o) => buildRobot(b, o, sp).svg,
+    };
+  });
+
   const FRAMES = [
     // ---------- 로봇 ----------
-    // 몸통(미로)이 종이 폭을 거의 다 쓰도록 머리·팔·다리는 작게 붙인다
-    {
-      id: 'robot', name: '로봇', group: 'robot', shape: 'robobody', maxW: 138, maxH: 146, styles: POLY, cellScale: 0.9,
-      zones(b) {
-        const hw = b.w * 0.25, ay = b.y0 + b.h * 0.16;
-        return [
-          zone(b.cx - hw - 7, b.y0 - 48, b.cx + hw + 7, b.y0 + 2),
-          zone(b.x0 - 20, ay - 2, b.x0 + 2, ay + 40),
-          zone(b.x1 - 2, ay - 32, b.x1 + 20, ay + 11),
-          zone(b.cx - b.w * 0.22 - 12, b.y1 - 2, b.cx - b.w * 0.22 + 12, b.y1 + 21),
-          zone(b.cx + b.w * 0.22 - 12, b.y1 - 2, b.cx + b.w * 0.22 + 12, b.y1 + 21),
-        ];
-      },
-      draw(b, o) {
-        const { x0, y0, x1, y1, w, h, cx } = b;
-        const hw = w * 0.25, hy1 = y0 - 6, hy0 = hy1 - 30, ay = y0 + h * 0.16;
-        let s = box(cx - 6, hy1 - 1, 12, 7 + o, 0);
-        s += box(cx - hw - 5, hy0 + 8, 8, 13, 3) + box(cx + hw - 3, hy0 + 8, 8, 13, 3);
-        s += path(T`M${cx} ${hy0}V${hy0 - 7}`, NONE) + circle(cx, hy0 - 10, 3);
-        s += box(cx - hw, hy0, 2 * hw, 30, 6);
-        for (const ex of [cx - hw * 0.45, cx + hw * 0.45]) s += circle(ex, hy0 + 13, 8) + circle(ex, hy0 + 13, 4.5) + circle(ex + 1.2, hy0 + 11.8, 1.9, INK);
-        s += path(T`M${cx - 5} ${hy0 + 23.5}Q${cx} ${hy0 + 28} ${cx + 5} ${hy0 + 23.5}`, NONE);
-        // 왼팔(내림), 오른팔(올림)
-        s += box(x0 - 12, ay, 12 + o, 8, 2) + box(x0 - 16.75, ay + 4, 7.5, 26, 2) + circle(x0 - 13, ay + 4, 5.5) + circle(x0 - 13, ay + 33, 5.5);
-        s += box(x1 - o, ay, 12 + o, 8, 2) + box(x1 + 9.25, ay - 22, 7.5, 26, 2) + circle(x1 + 13, ay + 4, 5.5) + circle(x1 + 13, ay - 25, 5.5);
-        for (const lx of [cx - w * 0.22, cx + w * 0.22]) {
-          s += box(lx - 6, y1 - o, 12, 13 + o, 2) + path(T`M${lx - 6} ${y1 + 6}h12`, NONE);
-          s += path(T`M${lx - 11} ${y1 + 20}a11 7.5 0 0 1 22 0Z`);
-        }
-        return s;
-      },
-    },
+    ...ROBOTS,
 
     // ---------- 공룡 ----------
     ...DINOS,
